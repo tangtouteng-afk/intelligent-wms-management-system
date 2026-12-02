@@ -131,7 +131,7 @@
         <dependency>
             <groupId>com.microsoft.onnxruntime</groupId>
             <artifactId>onnxruntime</artifactId>
-            <version>1.16.3</version>
+            <version>1.32.0</version>
         </dependency>
 
         <!-- 阶段2 任务2：PDF 文本抽取（docx 走 JDK 自带 zip 解析，不再引入 POI 全家桶） -->

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.QcRecordMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.QcRecord">
+        <id column="qc_id" property="qcId"/>
+        <result column="inbound_detail_id" property="inboundDetailId"/>
+        <result column="qc_no" property="qcNo"/>
+        <result column="qc_type" property="qcType"/>
+        <result column="qc_staff_id" property="qcStaffId"/>
+        <result column="sample_quantity" property="sampleQuantity"/>
+        <result column="defect_quantity" property="defectQuantity"/>
+        <result column="defect_description" property="defectDescription"/>
+        <result column="qc_result" property="qcResult"/>
+        <result column="qc_date" property="qcDate"/>
+        <result column="attachment_url" property="attachmentUrl"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        qc_id, inbound_detail_id, qc_no, qc_type, qc_staff_id,
+        sample_quantity, defect_quantity, defect_description,
+        qc_result, qc_date, attachment_url, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="qcId">
+        INSERT INTO qc_record (inbound_detail_id, qc_no, qc_type, qc_staff_id,
+                               sample_quantity, defect_quantity, defect_description,
+                               qc_result, qc_date, attachment_url)
+        VALUES (#{inboundDetailId}, #{qcNo}, #{qcType}, #{qcStaffId},
+                #{sampleQuantity}, #{defectQuantity}, #{defectDescription},
+                #{qcResult}, #{qcDate}, #{attachmentUrl})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM qc_record WHERE qc_id = #{id}
+    </delete>
+
+    <update id="updateById">
+        UPDATE qc_record
+        <set>
+            <if test="inboundDetailId != null">inbound_detail_id = #{inboundDetailId},</if>
+            <if test="qcNo != null">qc_no = #{qcNo},</if>
+            <if test="qcType != null">qc_type = #{qcType},</if>
+            <if test="qcStaffId != null">qc_staff_id = #{qcStaffId},</if>
+            <if test="sampleQuantity != null">sample_quantity = #{sampleQuantity},</if>
+            <if test="defectQuantity != null">defect_quantity = #{defectQuantity},</if>
+            <if test="defectDescription != null">defect_description = #{defectDescription},</if>
+            <if test="qcResult != null">qc_result = #{qcResult},</if>
+            <if test="qcDate != null">qc_date = #{qcDate},</if>
+            <if test="attachmentUrl != null">attachment_url = #{attachmentUrl},</if>
+        </set>
+        WHERE qc_id = #{qcId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM qc_record WHERE qc_id = #{id}
+    </select>
+
+    <select id="selectByInboundDetailId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM qc_record
+        WHERE inbound_detail_id = #{inboundDetailId}
+        ORDER BY qc_id DESC
+    </select>
+
+    <select id="selectByInboundId" resultMap="BaseResultMap">
+        SELECT qr.*
+        FROM qc_record qr
+        INNER JOIN inbound_detail idt ON qr.inbound_detail_id = idt.detail_id
+        WHERE idt.inbound_id = #{inboundId}
+        ORDER BY qr.qc_id DESC
+    </select>
+
+</mapper>

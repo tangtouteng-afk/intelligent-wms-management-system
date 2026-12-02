@@ -1,0 +1,168 @@
+### ============================================
+### WMS B模块 API 测试
+### ============================================
+
+@baseUrl = http://localhost:8080
+
+
+### ============================================
+### 一、供应商模块
+### ============================================
+
+### 1.1 创建供应商
+POST {{baseUrl}}/api/supplier
+Content-Type: application/json
+
+{
+    "supplierCode": "SUP002",
+    "supplierName": "北京精密仪器有限公司",
+    "contactPerson": "李经理",
+    "contactPhone": "13900139002",
+    "address": "北京市海淀区科技园",
+    "rating": 4,
+    "status": 1
+}
+
+### 1.2 查询所有供应商
+GET {{baseUrl}}/api/supplier/list
+
+
+### ============================================
+### 二、采购订单模块
+### ============================================
+
+### 2.1 创建采购订单（supplierId=7, createdBy=8）
+POST {{baseUrl}}/api/purchase-order/create
+Content-Type: application/json
+
+{
+    "order": {
+        "supplierId": 7,
+        "orderDate": "2026-07-14",
+        "expectedDeliveryDate": "2026-07-21",
+        "createdBy": 8
+    },
+    "details": [
+        {
+            "materialId": 7,
+            "quantity": 100,
+            "unitPrice": 50.00
+        },
+        {
+            "materialId": 8,
+            "quantity": 50,
+            "unitPrice": 30.00
+        }
+    ]
+}
+
+### 2.2 提交审核（把 {poId} 换成上一步返回的 ID）
+POST {{baseUrl}}/api/purchase-order/submit/7
+
+### 2.3 审核通过（把 {poId} 换成上一步返回的 ID）
+POST {{baseUrl}}/api/purchase-order/approve/7
+
+### 2.4 查询订单详情（把 {poId} 换成上一步返回的 ID）
+GET {{baseUrl}}/api/purchase-order/detail/7
+
+
+### ============================================
+### 三、入库模块
+### ============================================
+
+### 3.1 创建入库单（poId 用采购订单的 ID）
+POST {{baseUrl}}/api/inbound/create
+Content-Type: application/json
+
+{
+    "document": {
+        "inboundType": "PURCHASE",
+        "poId": 7,
+        "storageId": 6,
+        "operatorId": 8,
+        "remark": "采购入库"
+    },
+    "details": [
+        {
+            "materialId": 7,
+            "locationId": 7,
+            "batchNo": "BATCH20260714001",
+            "quantity": 100,
+            "unitPrice": 50.00
+        }
+    ]
+}
+
+### 3.2 提交质检（把 {inboundId} 换成上一步返回的 ID）
+POST {{baseUrl}}/api/inbound/submit-qc/3
+
+### 3.3 执行质检（需要先查 inbound_detail_id）
+POST {{baseUrl}}/api/inbound/execute-qc/3
+Content-Type: application/json
+
+[
+    {
+        "inboundDetailId": 3,
+        "qcResult": "PASS",
+        "sampleQuantity": 10,
+        "defectQuantity": 0
+    }
+]
+
+
+DELETE {{baseUrl}}/api/inbound/delete/3
+
+### 3.4 入库上架（把 {inboundId} 换成上一步返回的 ID）
+POST {{baseUrl}}/api/inbound/store/3?operatorId=8
+
+
+### ============================================
+### 四、盘点模块
+### ============================================
+
+### 4.1 创建盘点单
+POST {{baseUrl}}/api/count/create
+Content-Type: application/json
+
+{
+    "count": {
+        "countType": "CYCLE",
+        "storageId": 6,
+        "operatorId": 8,
+        "countDate": "2026-07-14"
+    },
+    "details": [
+        {
+            "materialId": 7,
+            "locationId": 7,
+            "batchNo": "BATCH20260714001"
+        }
+    ]
+}
+
+### 4.2 开始盘点（把 {countId} 换成上一步返回的 ID）
+POST {{baseUrl}}/api/count/start/1
+
+### 4.3 录入实际盘点数量（需要先查 count_detail_id）
+POST {{baseUrl}}/api/count/input-actual/1
+Content-Type: application/json
+
+[
+    {
+        "detailId": 1,
+        "actualQuantity": 98,
+        "remark": "发现2个不合格品"
+    }
+]
+
+### 4.4 审核盘点（把 {countId} 换成上一步返回的 ID）
+POST {{baseUrl}}/api/count/review/1?reviewStatus=PASS&diffReason=正常损耗
+
+### 删除草稿采购订单（需要先创建一个草稿状态的订单）
+DELETE {{baseUrl}}/api/purchase-order/delete/{poId}
+
+### 删除草稿入库单（需要先创建一个草稿状态的入库单）
+DELETE {{baseUrl}}/api/inbound/delete/{inboundId}
+
+### 删除已创建盘点单（需要先创建一个已创建状态的盘点单）
+DELETE {{baseUrl}}/api/count/delete/{countId}

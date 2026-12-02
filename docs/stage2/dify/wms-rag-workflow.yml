@@ -1,0 +1,230 @@
+# ============================================================================
+# WMS 阶段2 加分项：可导入 Dify 的工作流 DSL（参考模板）
+#
+# 导入路径：Dify 控制台 → 工作室 → 创建应用（工作流）→ 右上角「导入 DSL 文件」
+# 选本文件 → 检查并「发布」，然后从「访问 API」页面生成 API Key。
+#
+# 职责划分（重要）：
+#   WMS(Java)：输入校验 / 意图识别与条件路由 / 私有向量检索 / 图谱检索 /
+#              融合重排 / 上下文构建 / 会话落库（用户隔离在这里完成）
+#   Dify     ：提示词编排、DeepSeek 生成、引用编号校验、结果输出
+# 因此传给 Dify 的 context 只包含「当前登录用户」的资料，不会跨用户泄露。
+#
+# 注意：不同 Dify 版本的 DSL 字段略有差异。若导入后提示模型未找到或字段不兼容，
+#       按 Dify 界面提示把 llm 节点的 model.provider / model.name 改成你在
+#       「设置 → 模型供应商」里已配置的 DeepSeek 模型即可，节点连线不用动。
+# ============================================================================
+
+kind: app
+version: 0.1.5
+app:
+  name: WMS 私有知识库问答编排
+  description: 接收 WMS 已完成用户隔离的上下文，编排提示词、调用 DeepSeek 生成并校验引用编号
+  mode: workflow
+  icon: "\U0001F4DA"
+  icon_background: '#E0F2FE'
+  use_icon_as_answer_icon: false
+workflow:
+  environment_variables: []
+  conversation_variables: []
+  features:
+    opening_statement: ''
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    text_to_speech:
+      enabled: false
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    file_upload:
+      enabled: false
+  graph:
+    viewport:
+      x: 80
+      y: 120
+      zoom: 0.8
+    nodes:
+      # ① 开始节点：WMS 的 /api/workflow/run 会通过 inputs 传入这 5 个变量
+      - id: '1730000000001'
+        type: custom
+        position: {x: 80, y: 240}
+        positionAbsolute: {x: 80, y: 240}
+        width: 244
+        height: 160
+        sourcePosition: right
+        targetPosition: left
+        data:
+          type: start
+          title: 接收 WMS 上下文
+          desc: query/context/system/mode/owner，context 已按 owner 隔离
+          selected: false
+          variables:
+            - variable: query
+              label: 用户问题
+              type: text-input
+              required: true
+              max_length: 2000
+              options: []
+            - variable: context
+              label: 带编号的资料与图谱事实
+              type: paragraph
+              required: true
+              max_length: 48000
+              options: []
+            - variable: system
+              label: 系统提示词
+              type: paragraph
+              required: true
+              max_length: 4000
+              options: []
+            - variable: mode
+              label: 检索模式
+              type: text-input
+              required: false
+              max_length: 32
+              options: []
+            - variable: owner
+              label: 所属用户（仅用于日志）
+              type: text-input
+              required: false
+              max_length: 64
+              options: []
+
+      # ② LLM 节点：Dify 侧的模型供应商需已配置 DeepSeek（deepseek-chat）
+      - id: '1730000000002'
+        type: custom
+        position: {x: 400, y: 240}
+        positionAbsolute: {x: 400, y: 240}
+        width: 244
+        height: 120
+        sourcePosition: right
+        targetPosition: left
+        data:
+          type: llm
+          title: DeepSeek 生成回答
+          desc: 只用给定资料作答，句末保留 [编号] 引用
+          selected: false
+          model:
+            provider: deepseek
+            name: deepseek-chat
+            mode: chat
+            completion_params:
+              temperature: 0.3
+              max_tokens: 1200
+          prompt_template:
+            - role: system
+              text: '{{#1730000000001.system#}}'
+            - role: user
+              text: "{{#1730000000001.context#}}\n\n请回答上面的问题，并保留 [编号] 引用。"
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+          memory: null
+          variables: []
+
+      # ③ 代码节点：引用编号校验（编排里的「质量门禁」）
+      - id: '1730000000003'
+        type: custom
+        position: {x: 720, y: 240}
+        positionAbsolute: {x: 720, y: 240}
+        width: 244
+        height: 120
+        sourcePosition: right
+        targetPosition: left
+        data:
+          type: code
+          title: 引用校验
+          desc: 统计回答里的 [n]，输出答案与校验结果
+          selected: false
+          code_language: javascript
+          code: |
+            function main({ answer }) {
+              const text = (answer || '').trim();
+              const matches = String(text).match(/\[(\d+)\]/g) || [];
+              const cited = [...new Set(matches.map(s => Number(s.slice(1, -1))))];
+              return {
+                answer: text,
+                citation_count: cited.length,
+                citations: cited.join(',')
+              };
+            }
+          variables:
+            - variable: answer
+              value_selector:
+                - '1730000000002'
+                - text
+          outputs:
+            answer:
+              type: string
+              children: null
+            citation_count:
+              type: number
+              children: null
+            citations:
+              type: string
+              children: null
+
+      # ④ 结束节点：answer 字段会被 WMS 的 DifyWorkflowClient 读取
+      - id: '1730000000004'
+        type: custom
+        position: {x: 1040, y: 240}
+        positionAbsolute: {x: 1040, y: 240}
+        width: 244
+        height: 120
+        sourcePosition: right
+        targetPosition: left
+        data:
+          type: end
+          title: 输出 answer
+          desc: WMS 读取 outputs.answer 展示并落库
+          selected: false
+          outputs:
+            - variable: answer
+              value_selector:
+                - '1730000000003'
+                - answer
+            - variable: citation_count
+              value_selector:
+                - '1730000000003'
+                - citation_count
+
+    edges:
+      - id: '1730000000001-source-1730000000002-target'
+        source: '1730000000001'
+        target: '1730000000002'
+        sourceHandle: source
+        targetHandle: target
+        type: custom
+        zIndex: 0
+        data:
+          sourceType: start
+          targetType: llm
+          isInIteration: false
+      - id: '1730000000002-source-1730000000003-target'
+        source: '1730000000002'
+        target: '1730000000003'
+        sourceHandle: source
+        targetHandle: target
+        type: custom
+        zIndex: 0
+        data:
+          sourceType: llm
+          targetType: code
+          isInIteration: false
+      - id: '1730000000003-source-1730000000004-target'
+        source: '1730000000003'
+        target: '1730000000004'
+        sourceHandle: source
+        targetHandle: target
+        type: custom
+        zIndex: 0
+        data:
+          sourceType: code
+          targetType: end
+          isInIteration: false

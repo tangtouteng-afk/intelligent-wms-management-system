@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.LocationMapper">
+    <resultMap id="BaseResultMap" type="com.wms.entity.Location">
+        <id column="location_id" property="locationId"/>
+        <result column="storage_id" property="storageId"/>
+        <result column="location_code" property="locationCode"/>
+        <result column="location_name" property="locationName"/>
+        <result column="is_occupied" property="isOccupied"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">location_id, storage_id, location_code, location_name, is_occupied, status, created_time</sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="locationId">
+        INSERT INTO location (storage_id, location_code, location_name, is_occupied, status)
+        VALUES (#{storageId}, #{locationCode}, #{locationName}, #{isOccupied}, #{status})
+    </insert>
+    <update id="update">
+        UPDATE location SET storage_id=#{storageId}, location_code=#{locationCode}, location_name=#{locationName}, is_occupied=#{isOccupied}, status=#{status}
+        WHERE location_id=#{locationId}
+    </update>
+    <delete id="deleteById">DELETE FROM location WHERE location_id=#{id}</delete>
+    <delete id="deleteBatch">
+        DELETE FROM location WHERE location_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+    <select id="selectById" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM location WHERE location_id=#{id}</select>
+    <select id="selectByIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM location WHERE location_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <select id="selectByCode" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM location WHERE location_code=#{locationCode}</select>
+    <select id="selectByStorageId" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM location WHERE storage_id=#{storageId}</select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM location
+        <where><if test="keyword != null and keyword != ''">AND (location_code LIKE CONCAT('%',#{keyword},'%') OR location_name LIKE CONCAT('%',#{keyword},'%'))</if></where>
+        ORDER BY location_id DESC LIMIT #{offset}, #{limit}
+    </select>
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM location
+        <where><if test="keyword != null and keyword != ''">AND (location_code LIKE CONCAT('%',#{keyword},'%') OR location_name LIKE CONCAT('%',#{keyword},'%'))</if></where>
+    </select>
+    <select id="selectAll" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM location ORDER BY location_id DESC</select>
+</mapper>

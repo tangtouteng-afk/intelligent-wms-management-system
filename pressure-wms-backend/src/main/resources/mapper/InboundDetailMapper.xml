@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.InboundDetailMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.InboundDetail">
+        <id column="detail_id" property="detailId"/>
+        <result column="inbound_id" property="inboundId"/>
+        <result column="po_detail_id" property="poDetailId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="location_id" property="locationId"/>
+        <result column="batch_no" property="batchNo"/>
+        <result column="quantity" property="quantity"/>
+        <result column="unit_price" property="unitPrice"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="qc_result" property="qcResult"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        detail_id, inbound_id, po_detail_id, material_id, location_id, batch_no,
+        quantity, unit_price, total_amount, qc_result, created_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="detailId">
+        INSERT INTO inbound_detail (inbound_id, po_detail_id, material_id, location_id, batch_no,
+                                    quantity, unit_price, total_amount, qc_result)
+        VALUES (#{inboundId}, #{poDetailId}, #{materialId}, #{locationId}, #{batchNo},
+                #{quantity}, #{unitPrice}, #{totalAmount}, #{qcResult})
+    </insert>
+
+    <update id="reserveProducts">
+        UPDATE finished_product SET inbound_detail_id = #{detailId}
+        WHERE inbound_detail_id IS NULL AND status = 'REGISTERED'
+          AND material_id = #{materialId} AND production_batch_no = #{batchNo} AND serial_no IN
+        <foreach collection="serialNos" item="sn" open="(" close=")" separator=",">#{sn}</foreach>
+    </update>
+
+    <select id="selectSerialNos" resultType="string">
+        SELECT serial_no FROM finished_product WHERE inbound_detail_id = #{detailId} ORDER BY serial_no
+    </select>
+
+    <select id="countBatchProducts" resultType="int">
+        SELECT COUNT(*) FROM finished_product WHERE material_id = #{materialId} AND production_batch_no = #{batchNo}
+    </select>
+
+    <update id="storeProducts">
+        UPDATE finished_product SET status = 'IN_STOCK'
+        WHERE inbound_detail_id = #{detailId} AND status = 'REGISTERED' AND (qc_result IS NULL OR qc_result != 'FAIL')
+    </update>
+
+    <update id="releaseProducts">
+        UPDATE finished_product p JOIN inbound_detail d ON p.inbound_detail_id = d.detail_id
+        SET p.inbound_detail_id = NULL WHERE d.inbound_id = #{inboundId} AND p.status = 'REGISTERED'
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM inbound_detail WHERE detail_id = #{id}
+    </delete>
+
+    <update id="updateById">
+        UPDATE inbound_detail
+        <set>
+            <if test="inboundId != null">inbound_id = #{inboundId},</if>
+            <if test="poDetailId != null">po_detail_id = #{poDetailId},</if>
+            <if test="materialId != null">material_id = #{materialId},</if>
+            <if test="locationId != null">location_id = #{locationId},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="unitPrice != null">unit_price = #{unitPrice},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="qcResult != null">qc_result = #{qcResult},</if>
+        </set>
+        WHERE detail_id = #{detailId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_detail WHERE detail_id = #{id}
+    </select>
+
+    <select id="selectByInboundId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_detail
+        WHERE inbound_id = #{inboundId}
+        ORDER BY detail_id ASC
+    </select>
+
+    <select id="selectByBatchNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_detail
+        WHERE batch_no = #{batchNo}
+        ORDER BY detail_id DESC
+    </select>
+
+    <select id="selectRecentWithBatch" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_detail
+        WHERE batch_no IS NOT NULL AND batch_no != ''
+        ORDER BY detail_id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

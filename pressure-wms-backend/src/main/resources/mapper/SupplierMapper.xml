@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.SupplierMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.Supplier">
+        <id column="supplier_id" property="supplierId"/>
+        <result column="supplier_code" property="supplierCode"/>
+        <result column="supplier_name" property="supplierName"/>
+        <result column="contact_person" property="contactPerson"/>
+        <result column="contact_phone" property="contactPhone"/>
+        <result column="address" property="address"/>
+        <result column="tax_id" property="taxId"/>
+        <result column="bank_account" property="bankAccount"/>
+        <result column="rating" property="rating"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        supplier_id, supplier_code, supplier_name, contact_person, contact_phone,
+        address, tax_id, bank_account, rating, status, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="supplierId">
+        INSERT INTO supplier (supplier_code, supplier_name, contact_person, contact_phone,
+                              address, tax_id, bank_account, rating, status)
+        VALUES (#{supplierCode}, #{supplierName}, #{contactPerson}, #{contactPhone},
+                #{address}, #{taxId}, #{bankAccount}, #{rating}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE supplier
+        SET supplier_code = #{supplierCode},
+            supplier_name = #{supplierName},
+            contact_person = #{contactPerson},
+            contact_phone = #{contactPhone},
+            address = #{address},
+            tax_id = #{taxId},
+            bank_account = #{bankAccount},
+            rating = #{rating},
+            status = #{status}
+        WHERE supplier_id = #{supplierId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM supplier WHERE supplier_id = #{id}
+    </delete>
+
+    <delete id="deleteBatch">
+        DELETE FROM supplier WHERE supplier_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM supplier
+        WHERE supplier_id = #{id}
+    </select>
+
+    <select id="selectByCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM supplier
+        WHERE supplier_code = #{supplierCode}
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM supplier
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (supplier_code LIKE CONCAT('%', #{keyword}, '%')
+                     OR supplier_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY supplier_id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM supplier
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (supplier_code LIKE CONCAT('%', #{keyword}, '%')
+                     OR supplier_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM supplier
+        ORDER BY supplier_id DESC
+        LIMIT 200
+    </select>
+
+</mapper>

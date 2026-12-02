@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.wms.mapper.ErpSyncLogMapper">
+
+    <resultMap id="ErpSyncLogResultMap"
+               type="com.wms.entity.ErpSyncLog">
+
+        <id column="log_id"
+            property="logId"/>
+
+        <result column="sync_type"
+                property="syncType"/>
+
+        <result column="sync_direction"
+                property="syncDirection"/>
+
+        <result column="reference_no"
+                property="referenceNo"/>
+
+        <result column="request_data"
+                property="requestData"/>
+
+        <result column="response_data"
+                property="responseData"/>
+
+        <result column="sync_status"
+                property="syncStatus"/>
+
+        <result column="error_message"
+                property="errorMessage"/>
+
+        <result column="retry_count"
+                property="retryCount"/>
+
+        <result column="operator_id"
+                property="operatorId"/>
+
+        <result column="created_time"
+                property="createdTime"/>
+
+    </resultMap>
+
+
+    <sql id="BaseColumnList">
+
+        log_id,
+        sync_type,
+        sync_direction,
+        reference_no,
+        request_data,
+        response_data,
+        sync_status,
+        error_message,
+        retry_count,
+        operator_id,
+        created_time
+
+    </sql>
+
+
+    <!-- 新增ERP同步日志 -->
+    <insert id="insert"
+            parameterType="com.wms.entity.ErpSyncLog"
+            useGeneratedKeys="true"
+            keyProperty="logId">
+
+        INSERT INTO erp_sync_log
+        (
+            sync_type,
+            sync_direction,
+            reference_no,
+            request_data,
+            response_data,
+            sync_status,
+            error_message,
+            retry_count,
+            operator_id
+        )
+        VALUES
+        (
+            #{syncType},
+            #{syncDirection},
+            #{referenceNo},
+            #{requestData},
+            #{responseData},
+            #{syncStatus},
+            #{errorMessage},
+            #{retryCount},
+            #{operatorId}
+        )
+
+    </insert>
+
+
+    <!-- 修改ERP同步日志 -->
+    <update id="updateById"
+            parameterType="com.wms.entity.ErpSyncLog">
+
+        UPDATE erp_sync_log
+
+        <set>
+
+            <if test="syncType != null">
+                sync_type = #{syncType},
+            </if>
+
+            <if test="syncDirection != null">
+                sync_direction = #{syncDirection},
+            </if>
+
+            <if test="referenceNo != null">
+                reference_no = #{referenceNo},
+            </if>
+
+            <if test="requestData != null">
+                request_data = #{requestData},
+            </if>
+
+            <if test="responseData != null">
+                response_data = #{responseData},
+            </if>
+
+            <if test="syncStatus != null">
+                sync_status = #{syncStatus},
+            </if>
+
+            <if test="errorMessage != null">
+                error_message = #{errorMessage},
+            </if>
+
+            <if test="retryCount != null">
+                retry_count = #{retryCount},
+            </if>
+
+            <if test="operatorId != null">
+                operator_id = #{operatorId},
+            </if>
+
+        </set>
+
+        WHERE log_id = #{logId}
+
+    </update>
+
+
+    <!-- 删除日志 -->
+    <delete id="deleteById">
+
+        DELETE
+        FROM erp_sync_log
+        WHERE log_id = #{logId}
+
+    </delete>
+
+
+    <!-- 根据ID查询 -->
+    <select id="selectById"
+            resultMap="ErpSyncLogResultMap">
+
+        SELECT
+
+        <include refid="BaseColumnList"/>
+
+        FROM erp_sync_log
+
+        WHERE log_id = #{logId}
+
+    </select>
+
+
+    <!-- 分页查询 -->
+    <select id="selectPage"
+            resultMap="ErpSyncLogResultMap">
+
+        SELECT
+
+        <include refid="BaseColumnList"/>
+
+        FROM erp_sync_log
+
+        <where>
+
+            <if test="syncType != null and syncType != ''">
+
+                AND sync_type = #{syncType}
+
+            </if>
+
+            <if test="syncDirection != null and syncDirection != ''">
+
+                AND sync_direction = #{syncDirection}
+
+            </if>
+
+            <if test="syncStatus != null and syncStatus != ''">
+
+                AND sync_status = #{syncStatus}
+
+            </if>
+
+            <if test="referenceNo != null and referenceNo != ''">
+
+                AND reference_no
+                LIKE CONCAT('%', #{referenceNo}, '%')
+
+            </if>
+
+        </where>
+
+        ORDER BY created_time DESC
+
+        LIMIT #{offset}, #{pageSize}
+
+    </select>
+
+
+    <!-- 查询总数 -->
+    <select id="count"
+            resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM erp_sync_log
+
+        <where>
+
+            <if test="syncType != null and syncType != ''">
+
+                AND sync_type = #{syncType}
+
+            </if>
+
+            <if test="syncDirection != null and syncDirection != ''">
+
+                AND sync_direction = #{syncDirection}
+
+            </if>
+
+            <if test="syncStatus != null and syncStatus != ''">
+
+                AND sync_status = #{syncStatus}
+
+            </if>
+
+            <if test="referenceNo != null and referenceNo != ''">
+
+                AND reference_no
+                LIKE CONCAT('%', #{referenceNo}, '%')
+
+            </if>
+
+        </where>
+
+    </select>
+
+
+    <!-- 修改同步状态 -->
+    <update id="updateSyncStatus">
+
+        UPDATE erp_sync_log
+
+        SET
+            sync_status = #{syncStatus},
+            response_data = #{responseData},
+            error_message = #{errorMessage}
+
+        WHERE log_id = #{logId}
+
+    </update>
+
+
+    <!-- 重试次数加1 -->
+    <update id="increaseRetryCount">
+
+        UPDATE erp_sync_log
+
+        SET retry_count = retry_count + 1
+
+        WHERE log_id = #{logId}
+
+    </update>
+
+</mapper>

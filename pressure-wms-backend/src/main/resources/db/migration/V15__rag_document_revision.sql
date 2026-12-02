@@ -1,0 +1,1 @@
+ALTER TABLE rag_document ADD COLUMN revision BIGINT NOT NULL DEFAULT 0;

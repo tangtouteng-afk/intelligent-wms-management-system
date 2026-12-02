@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.PickDetailMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.PickDetail">
+        <id column="detail_id" property="detailId"/>
+        <result column="pick_id" property="pickId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="location_id" property="locationId"/>
+        <result column="batch_no" property="batchNo"/>
+        <result column="planned_quantity" property="plannedQuantity"/>
+        <result column="actual_quantity" property="actualQuantity"/>
+        <result column="returned_quantity" property="returnedQuantity"/>
+        <result column="check_status" property="checkStatus"/>
+        <result column="check_remark" property="checkRemark"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        detail_id, pick_id, material_id, location_id, batch_no, planned_quantity,
+        actual_quantity, returned_quantity, check_status, check_remark, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="detailId">
+        INSERT INTO pick_detail (pick_id, material_id, location_id, batch_no, planned_quantity,
+                                 actual_quantity, check_status, check_remark)
+        VALUES (#{pickId}, #{materialId}, #{locationId}, #{batchNo}, #{plannedQuantity},
+                #{actualQuantity}, #{checkStatus}, #{checkRemark})
+    </insert>
+
+    <insert id="batchInsert">
+        INSERT INTO pick_detail (pick_id, material_id, location_id, batch_no, planned_quantity,
+                                 actual_quantity, check_status, check_remark)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.pickId}, #{item.materialId}, #{item.locationId}, #{item.batchNo}, #{item.plannedQuantity},
+             #{item.actualQuantity}, #{item.checkStatus}, #{item.checkRemark})
+        </foreach>
+    </insert>
+
+    <update id="updateById">
+        UPDATE pick_detail
+        <set>
+            <if test="actualQuantity != null">actual_quantity = #{actualQuantity},</if>
+            <if test="returnedQuantity != null">returned_quantity = #{returnedQuantity},</if>
+            <if test="checkStatus != null and checkStatus != ''">check_status = #{checkStatus},</if>
+            <if test="checkRemark != null">check_remark = #{checkRemark},</if>
+        </set>
+        WHERE detail_id = #{detailId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_detail WHERE detail_id = #{detailId}
+    </select>
+
+    <select id="selectByPickId" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_detail WHERE pick_id = #{pickId} ORDER BY detail_id
+    </select>
+
+    <select id="selectByBatchNo" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_detail WHERE batch_no = #{batchNo}
+        ORDER BY detail_id DESC
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_detail
+        <where>
+            <if test="pickId != null">AND pick_id = #{pickId}</if>
+            <if test="materialId != null">AND material_id = #{materialId}</if>
+            <if test="checkStatus != null and checkStatus != ''">AND check_status = #{checkStatus}</if>
+        </where>
+    </select>
+
+    <delete id="deleteByPickId">
+        DELETE FROM pick_detail WHERE pick_id = #{pickId}
+    </delete>
+
+    <delete id="deleteById">
+        DELETE FROM pick_detail WHERE detail_id = #{detailId}
+    </delete>
+
+    <insert id="insertReturn">
+        INSERT INTO pick_return_entry(detail_id, quantity, operator_id, reason)
+        VALUES (#{detailId}, #{quantity}, #{operatorId}, #{reason})
+    </insert>
+
+    <select id="selectReturns" resultType="com.wms.entity.PickDetail$ReturnEntry">
+        SELECT r.detail_id AS detailId, r.quantity, r.operator_id AS operatorId, r.reason, r.created_time AS createdTime
+        FROM pick_return_entry r JOIN pick_detail d ON d.detail_id = r.detail_id
+        WHERE d.pick_id = #{pickId} ORDER BY r.entry_id
+    </select>
+</mapper>

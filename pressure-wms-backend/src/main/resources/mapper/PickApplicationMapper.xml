@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.PickApplicationMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.PickApplication">
+        <id column="application_id" property="applicationId"/>
+        <result column="application_no" property="applicationNo"/>
+        <result column="material_id" property="materialId"/>
+        <result column="requested_quantity" property="quantity"/>
+        <result column="work_order_no" property="workOrderNo"/>
+        <result column="prod_work_order_no" property="prodWorkOrderNo"/>
+        <result column="applicant_id" property="applicantId"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="approver_id" property="approverId"/>
+        <result column="approved_by" property="approvedBy"/>
+        <result column="approved_time" property="approvedTime"/>
+        <result column="expected_pick_date" property="expectedPickDate"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        application_id, application_no, material_id, requested_quantity, work_order_no, prod_work_order_no, applicant_id, dept_id,
+        approver_id, approved_by, approved_time,
+        expected_pick_date, status, remark, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="applicationId">
+        INSERT INTO pick_application (application_no, material_id, requested_quantity, work_order_no, prod_work_order_no, applicant_id, dept_id,
+                                      approver_id, expected_pick_date, status, remark)
+        VALUES (#{applicationNo}, #{materialId}, #{quantity}, #{workOrderNo}, #{prodWorkOrderNo}, #{applicantId}, #{deptId},
+                #{approverId}, #{expectedPickDate}, #{status}, #{remark})
+    </insert>
+
+    <update id="updateById">
+        UPDATE pick_application
+        <set>
+            <if test="materialId != null">material_id = #{materialId},</if>
+            <if test="workOrderNo != null and workOrderNo != ''">work_order_no = #{workOrderNo},</if>
+            <if test="prodWorkOrderNo != null and prodWorkOrderNo != ''">prod_work_order_no = #{prodWorkOrderNo},</if>
+            <if test="approverId != null">approver_id = #{approverId},</if>
+            <if test="approvedBy != null">approved_by = #{approvedBy},</if>
+            <if test="approvedTime != null">approved_time = #{approvedTime},</if>
+            <if test="expectedPickDate != null">expected_pick_date = #{expectedPickDate},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE application_id = #{applicationId}
+    </update>
+
+    <update id="updateApprovalStatusCas">
+        UPDATE pick_application
+        SET status = #{newStatus},
+            approved_by = #{approvedBy},
+            approved_time = #{approvedTime},
+            remark = #{remark},
+            updated_time = NOW()
+        WHERE application_id = #{applicationId}
+          AND status = #{expectedStatus}
+    </update>
+
+    <update id="updateStatusCas">
+        UPDATE pick_application
+        SET status = #{newStatus}, updated_time = NOW()
+        WHERE application_id = #{applicationId} AND status = #{expectedStatus}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_application WHERE application_id = #{applicationId}
+    </select>
+
+    <select id="selectByApplicationNo" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_application WHERE application_no = #{applicationNo}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_application
+        <where>
+            <if test="applicationNo != null and applicationNo != ''">AND application_no LIKE CONCAT('%', #{applicationNo}, '%')</if>
+            <if test="materialId != null">AND material_id = #{materialId}</if>
+            <if test="applicantId != null">AND applicant_id = #{applicantId}</if>
+            <if test="approverId != null">AND approver_id = #{approverId}</if>
+            <if test="deptId != null">AND dept_id = #{deptId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="workOrderNo != null and workOrderNo != ''">AND work_order_no LIKE CONCAT('%', #{workOrderNo}, '%')</if>
+        </where>
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_application
+        <where>
+            <if test="cond != null">
+                <if test="cond.applicationNo != null and cond.applicationNo != ''">AND application_no LIKE CONCAT('%', #{cond.applicationNo}, '%')</if>
+                <if test="cond.materialId != null">AND material_id = #{cond.materialId}</if>
+                <if test="cond.applicantId != null">AND applicant_id = #{cond.applicantId}</if>
+                <if test="cond.approverId != null">AND approver_id = #{cond.approverId}</if>
+                <if test="cond.deptId != null">AND dept_id = #{cond.deptId}</if>
+                <if test="cond.status != null and cond.status != ''">AND status = #{cond.status}</if>
+                <if test="cond.workOrderNo != null and cond.workOrderNo != ''">AND work_order_no LIKE CONCAT('%', #{cond.workOrderNo}, '%')</if>
+            </if>
+        </where>
+        ORDER BY created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM pick_application
+        <where>
+            <if test="cond != null">
+                <if test="cond.applicationNo != null and cond.applicationNo != ''">AND application_no LIKE CONCAT('%', #{cond.applicationNo}, '%')</if>
+                <if test="cond.materialId != null">AND material_id = #{cond.materialId}</if>
+                <if test="cond.applicantId != null">AND applicant_id = #{cond.applicantId}</if>
+                <if test="cond.approverId != null">AND approver_id = #{cond.approverId}</if>
+                <if test="cond.deptId != null">AND dept_id = #{cond.deptId}</if>
+                <if test="cond.status != null and cond.status != ''">AND status = #{cond.status}</if>
+                <if test="cond.workOrderNo != null and cond.workOrderNo != ''">AND work_order_no LIKE CONCAT('%', #{cond.workOrderNo}, '%')</if>
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByApplicantId" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_application WHERE applicant_id = #{applicantId}
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_application WHERE status = #{status}
+        ORDER BY created_time DESC
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM pick_application WHERE application_id = #{applicationId}
+    </delete>
+
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM pick_application
+        WHERE status = #{status}
+    </select>
+
+</mapper>

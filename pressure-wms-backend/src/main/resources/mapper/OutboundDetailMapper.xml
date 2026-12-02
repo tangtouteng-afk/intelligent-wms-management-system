@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.wms.mapper.OutboundDetailMapper">
+
+
+    <!-- 出库明细字段映射 -->
+    <resultMap
+            id="OutboundDetailResultMap"
+            type="com.wms.entity.OutboundDetail">
+
+        <id
+                column="detail_id"
+                property="detailId"/>
+
+        <result
+                column="outbound_id"
+                property="outboundId"/>
+
+        <result
+                column="material_id"
+                property="materialId"/>
+
+        <result
+                column="location_id"
+                property="locationId"/>
+
+        <result
+                column="batch_no"
+                property="batchNo"/>
+
+        <result
+                column="quantity"
+                property="quantity"/>
+
+        <result
+                column="unit_price"
+                property="unitPrice"/>
+
+        <result
+                column="total_amount"
+                property="totalAmount"/>
+
+        <result
+                column="created_time"
+                property="createdTime"/>
+
+    </resultMap>
+
+
+    <!-- 新增出库明细 -->
+    <insert
+            id="insert"
+            parameterType="com.wms.entity.OutboundDetail"
+            useGeneratedKeys="true"
+            keyProperty="detailId">
+
+        INSERT INTO outbound_detail
+        (
+            outbound_id,
+            material_id,
+            location_id,
+            batch_no,
+            quantity,
+            unit_price,
+            total_amount
+        )
+        VALUES
+        (
+            #{outboundId},
+            #{materialId},
+            #{locationId},
+            #{batchNo},
+            #{quantity},
+            #{unitPrice},
+            #{totalAmount}
+        )
+
+    </insert>
+
+
+    <!-- 根据ID修改出库明细 -->
+    <update
+            id="updateById"
+            parameterType="com.wms.entity.OutboundDetail">
+
+        UPDATE outbound_detail
+
+        <set>
+
+            <if test="outboundId != null">
+                outbound_id = #{outboundId},
+            </if>
+
+            <if test="materialId != null">
+                material_id = #{materialId},
+            </if>
+
+            <if test="locationId != null">
+                location_id = #{locationId},
+            </if>
+
+            <if test="batchNo != null">
+                batch_no = #{batchNo},
+            </if>
+
+            <if test="quantity != null">
+                quantity = #{quantity},
+            </if>
+
+            <if test="unitPrice != null">
+                unit_price = #{unitPrice},
+            </if>
+
+            <if test="totalAmount != null">
+                total_amount = #{totalAmount},
+            </if>
+
+        </set>
+
+        WHERE detail_id = #{detailId}
+
+    </update>
+
+
+    <!-- 根据明细ID删除 -->
+    <delete id="deleteById">
+
+        DELETE
+        FROM outbound_detail
+        WHERE detail_id = #{detailId}
+
+    </delete>
+
+
+    <!-- 删除某张出库单的全部明细 -->
+    <delete id="deleteByOutboundId">
+
+        DELETE
+        FROM outbound_detail
+        WHERE outbound_id = #{outboundId}
+
+    </delete>
+
+
+    <!-- 根据明细ID查询 -->
+    <select
+            id="selectById"
+            resultMap="OutboundDetailResultMap">
+
+        SELECT
+            detail_id,
+            outbound_id,
+            material_id,
+            location_id,
+            batch_no,
+            quantity,
+            unit_price,
+            total_amount,
+            created_time
+
+        FROM outbound_detail
+
+        WHERE detail_id = #{detailId}
+
+    </select>
+
+
+    <!-- 查询某张出库单的全部明细 -->
+    <select
+            id="selectByOutboundId"
+            resultMap="OutboundDetailResultMap">
+
+        SELECT
+            detail_id,
+            outbound_id,
+            material_id,
+            location_id,
+            batch_no,
+            quantity,
+            unit_price,
+            total_amount,
+            created_time
+
+        FROM outbound_detail
+
+        WHERE outbound_id = #{outboundId}
+
+        ORDER BY detail_id ASC
+
+    </select>
+
+    <select id="selectByBatchNo" resultMap="OutboundDetailResultMap">
+        SELECT detail_id, outbound_id, material_id, location_id, batch_no, quantity, unit_price, total_amount, created_time
+        FROM outbound_detail
+        WHERE batch_no = #{batchNo}
+        ORDER BY detail_id DESC
+    </select>
+
+    <select id="selectByMaterialId" resultMap="OutboundDetailResultMap">
+        SELECT detail_id, outbound_id, material_id, location_id, batch_no, quantity, unit_price, total_amount, created_time
+        FROM outbound_detail
+        WHERE material_id = #{materialId}
+        ORDER BY detail_id DESC
+    </select>
+
+</mapper>

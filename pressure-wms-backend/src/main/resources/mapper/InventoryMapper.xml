@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.InventoryMapper">
+
+    <!-- ==================== 结果映射 ==================== -->
+    <resultMap id="BaseResultMap" type="com.wms.entity.Inventory">
+        <id column="inventory_id" property="inventoryId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="location_id" property="locationId"/>
+        <result column="batch_no" property="batchNo"/>
+        <result column="quantity" property="quantity"/>
+        <result column="locked_quantity" property="lockedQuantity"/>
+        <result column="last_inbound_time" property="lastInboundTime"/>
+        <result column="last_outbound_time" property="lastOutboundTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <!-- ==================== SQL 片段 ==================== -->
+    <sql id="Base_Column_List">
+        inventory_id, material_id, location_id, batch_no,
+        quantity, locked_quantity,
+        last_inbound_time, last_outbound_time, updated_time
+    </sql>
+
+    <!-- ==================== 插入 ==================== -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="inventoryId">
+        INSERT INTO inventory (
+            material_id, location_id, batch_no,
+            quantity, locked_quantity,
+            last_inbound_time, last_outbound_time
+        ) VALUES (
+            #{materialId}, #{locationId}, COALESCE(#{batchNo}, ''),
+            #{quantity}, #{lockedQuantity},
+            #{lastInboundTime}, #{lastOutboundTime}
+        )
+    </insert>
+
+    <!-- ==================== 更新 ==================== -->
+    <update id="updateById">
+        UPDATE inventory
+        SET material_id = #{materialId},
+            location_id = #{locationId},
+            batch_no = #{batchNo},
+            quantity = #{quantity},
+            locked_quantity = #{lockedQuantity},
+            last_inbound_time = #{lastInboundTime},
+            last_outbound_time = #{lastOutboundTime}
+        WHERE inventory_id = #{inventoryId}
+    </update>
+
+    <update id="deductAvailableQuantity">
+        UPDATE inventory
+        SET quantity = quantity - #{quantity},
+            last_outbound_time = NOW(),
+            updated_time = NOW()
+        WHERE inventory_id = #{inventoryId}
+          AND (quantity - locked_quantity) >= #{quantity}
+    </update>
+
+    <update id="lockAvailableQuantity">
+        UPDATE inventory
+        SET locked_quantity = locked_quantity + #{quantity},
+            updated_time = NOW()
+        WHERE inventory_id = #{inventoryId}
+          AND (quantity - locked_quantity) >= #{quantity}
+    </update>
+
+    <update id="unlockQuantity">
+        UPDATE inventory
+        SET locked_quantity = locked_quantity - #{quantity},
+            updated_time = NOW()
+        WHERE inventory_id = #{inventoryId}
+          AND locked_quantity >= #{quantity}
+    </update>
+
+    <update id="consumeLockedQuantity">
+        UPDATE inventory
+        SET locked_quantity = locked_quantity - #{plannedQty},
+            quantity = quantity - #{actualQty},
+            last_outbound_time = NOW(),
+            updated_time = NOW()
+        WHERE inventory_id = #{inventoryId}
+          AND locked_quantity >= #{plannedQty}
+          AND (quantity - locked_quantity + #{plannedQty}) >= #{actualQty}
+    </update>
+
+    <update id="adjustQuantitySafely">
+        UPDATE inventory
+        SET quantity = quantity + #{delta},
+            last_inbound_time = CASE WHEN #{inbound} = 1 THEN NOW() ELSE last_inbound_time END,
+            updated_time = NOW()
+        WHERE inventory_id = #{inventoryId}
+          AND (quantity + #{delta}) >= locked_quantity
+    </update>
+
+    <!-- ==================== 删除 ==================== -->
+    <delete id="deleteById">
+        DELETE FROM inventory WHERE inventory_id = #{id}
+    </delete>
+
+    <!-- ==================== 查询 ==================== -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory
+        WHERE inventory_id = #{id}
+    </select>
+
+    <sql id="selectInventoryKey">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory
+        WHERE material_id = #{materialId}
+          AND location_id = #{locationId}
+          <choose>
+              <when test="batchNo != null and batchNo != ''">
+                  AND batch_no = #{batchNo}
+              </when>
+              <otherwise>
+                  AND (batch_no IS NULL OR batch_no = '')
+              </otherwise>
+          </choose>
+    </sql>
+
+    <select id="selectByUniqueKey" resultMap="BaseResultMap">
+        <include refid="selectInventoryKey"/>
+    </select>
+    <select id="selectByUniqueKeyForUpdate" resultMap="BaseResultMap">
+        <include refid="selectInventoryKey"/> FOR UPDATE
+    </select>
+
+    <select id="selectByMaterialLocationBatch" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory
+        WHERE material_id = #{materialId}
+          AND location_id = #{locationId}
+          <choose>
+              <when test="batchNo != null and batchNo != ''">
+                  AND batch_no = #{batchNo}
+              </when>
+              <otherwise>
+                  AND (batch_no IS NULL OR batch_no = '')
+              </otherwise>
+          </choose>
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory
+        <where>
+            <if test="condition != null">
+                <if test="condition.materialId != null">
+                    AND material_id = #{condition.materialId}
+                </if>
+                <if test="condition.locationId != null">
+                    AND location_id = #{condition.locationId}
+                </if>
+                <if test="condition.batchNo != null and condition.batchNo != ''">
+                    AND batch_no LIKE CONCAT('%', #{condition.batchNo}, '%')
+                </if>
+            </if>
+        </where>
+        ORDER BY updated_time DESC
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory
+        <where>
+            <if test="request != null">
+                <if test="request.storageId != null">
+                    AND location_id IN (SELECT location_id FROM location WHERE storage_id = #{request.storageId})
+                </if>
+                <if test="request.materialId != null">
+                    AND material_id = #{request.materialId}
+                </if>
+                <if test="request.locationId != null">
+                    AND location_id = #{request.locationId}
+                </if>
+                <if test="request.batchNo != null and request.batchNo != ''">
+                    AND batch_no LIKE CONCAT('%', #{request.batchNo}, '%')
+                </if>
+                <if test="request.materialCode != null and request.materialCode != ''">
+                    AND material_id IN (
+                        SELECT material_id FROM material
+                        WHERE material_code LIKE CONCAT('%', #{request.materialCode}, '%')
+                    )
+                </if>
+                <if test="request.materialName != null and request.materialName != ''">
+                    AND material_id IN (
+                        SELECT material_id FROM material
+                        WHERE material_name LIKE CONCAT('%', #{request.materialName}, '%')
+                    )
+                </if>
+            </if>
+        </where>
+        ORDER BY updated_time DESC, inventory_id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM inventory
+        <where>
+            <if test="request != null">
+                <if test="request.storageId != null">
+                    AND location_id IN (SELECT location_id FROM location WHERE storage_id = #{request.storageId})
+                </if>
+                <if test="request.materialId != null">
+                    AND material_id = #{request.materialId}
+                </if>
+                <if test="request.locationId != null">
+                    AND location_id = #{request.locationId}
+                </if>
+                <if test="request.batchNo != null and request.batchNo != ''">
+                    AND batch_no LIKE CONCAT('%', #{request.batchNo}, '%')
+                </if>
+                <if test="request.materialCode != null and request.materialCode != ''">
+                    AND material_id IN (
+                        SELECT material_id FROM material
+                        WHERE material_code LIKE CONCAT('%', #{request.materialCode}, '%')
+                    )
+                </if>
+                <if test="request.materialName != null and request.materialName != ''">
+                    AND material_id IN (
+                        SELECT material_id FROM material
+                        WHERE material_name LIKE CONCAT('%', #{request.materialName}, '%')
+                    )
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="sumQuantityByMaterialId" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(quantity), 0)
+        FROM inventory
+        WHERE material_id = #{materialId}
+    </select>
+
+    <select id="sumQuantityByMaterialIds" resultType="java.util.HashMap">
+        SELECT material_id AS materialId, IFNULL(SUM(quantity), 0) AS totalQuantity
+        FROM inventory
+        WHERE material_id IN
+        <foreach collection="materialIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        GROUP BY material_id
+    </select>
+
+    <select id="sumLockedQuantityByMaterialId" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(locked_quantity), 0)
+        FROM inventory
+        WHERE material_id = #{materialId}
+    </select>
+
+</mapper>

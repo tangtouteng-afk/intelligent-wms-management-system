@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.StorageMapper">
+    <resultMap id="BaseResultMap" type="com.wms.entity.Storage">
+        <id column="storage_id" property="storageId"/>
+        <result column="warehouse_id" property="warehouseId"/>
+        <result column="storage_code" property="storageCode"/>
+        <result column="storage_name" property="storageName"/>
+        <result column="storage_type" property="storageType"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">storage_id, warehouse_id, storage_code, storage_name, storage_type, status, created_time</sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="storageId">
+        INSERT INTO storage (warehouse_id, storage_code, storage_name, storage_type, status)
+        VALUES (#{warehouseId}, #{storageCode}, #{storageName}, #{storageType}, #{status})
+    </insert>
+    <update id="update">
+        UPDATE storage SET warehouse_id=#{warehouseId}, storage_code=#{storageCode}, storage_name=#{storageName}, storage_type=#{storageType}, status=#{status}
+        WHERE storage_id=#{storageId}
+    </update>
+    <delete id="deleteById">DELETE FROM storage WHERE storage_id=#{id}</delete>
+    <delete id="deleteBatch">
+        DELETE FROM storage WHERE storage_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+    <select id="selectById" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM storage WHERE storage_id=#{id}</select>
+    <select id="selectByIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM storage WHERE storage_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <select id="selectByCode" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM storage WHERE storage_code=#{storageCode}</select>
+    <select id="selectByWarehouseId" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM storage WHERE warehouse_id=#{warehouseId}</select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM storage
+        <where><if test="keyword != null and keyword != ''">AND (storage_code LIKE CONCAT('%',#{keyword},'%') OR storage_name LIKE CONCAT('%',#{keyword},'%'))</if></where>
+        ORDER BY storage_id DESC LIMIT #{offset}, #{limit}
+    </select>
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM storage
+        <where><if test="keyword != null and keyword != ''">AND (storage_code LIKE CONCAT('%',#{keyword},'%') OR storage_name LIKE CONCAT('%',#{keyword},'%'))</if></where>
+    </select>
+    <select id="selectAll" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM storage ORDER BY storage_id DESC</select>
+</mapper>

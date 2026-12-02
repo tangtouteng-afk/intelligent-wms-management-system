@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.MaterialMapper">
+    <resultMap id="BaseResultMap" type="com.wms.entity.Material">
+        <id column="material_id" property="materialId"/>
+        <result column="material_code" property="materialCode"/>
+        <result column="material_name" property="materialName"/>
+        <result column="category" property="category"/>
+        <result column="specification" property="specification"/>
+        <result column="unit" property="unit"/>
+        <result column="unit_price" property="unitPrice"/>
+        <result column="min_stock" property="minStock"/>
+        <result column="max_stock" property="maxStock"/>
+        <result column="lead_time" property="leadTime"/>
+        <result column="supplier_id" property="supplierId"/>
+        <result column="manager_id" property="managerId"/>
+        <result column="is_batch_managed" property="isBatchManaged"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <!-- 只查material单表原生字段，移除s.supplier_name、别名m. -->
+    <sql id="Base_Column_List">
+        material_id, material_code, material_name, category, specification, unit, unit_price,
+        min_stock, max_stock, lead_time, supplier_id, manager_id, is_batch_managed, status, created_time, updated_time
+    </sql>
+
+    <!-- 删除 Base_Join 联表片段，直接删掉 -->
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="materialId">
+        INSERT INTO material (material_code, material_name, category, specification, unit, unit_price, min_stock, max_stock, lead_time, supplier_id, manager_id, is_batch_managed, status)
+        VALUES (#{materialCode}, #{materialName}, #{category}, #{specification}, #{unit}, #{unitPrice}, #{minStock}, #{maxStock}, #{leadTime}, #{supplierId}, #{managerId}, #{isBatchManaged}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE material SET material_code=#{materialCode}, material_name=#{materialName}, category=#{category}, specification=#{specification}, unit=#{unit}, unit_price=#{unitPrice}, min_stock=#{minStock}, max_stock=#{maxStock}, lead_time=#{leadTime}, supplier_id=#{supplierId}, manager_id=#{managerId}, is_batch_managed=#{isBatchManaged}, status=#{status}
+        WHERE material_id=#{materialId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE material
+        SET status = #{status}, updated_time = NOW()
+        WHERE material_id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM material WHERE material_id=#{id}</delete>
+
+    <delete id="deleteBatch">
+        DELETE FROM material WHERE material_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM material WHERE material_id=#{id}
+    </select>
+
+    <select id="selectByIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM material
+        WHERE material_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="selectByCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM material WHERE material_code=#{materialCode}
+    </select>
+
+    <select id="selectByCategory" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM material WHERE category=#{category}
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM material
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (material_code LIKE CONCAT('%',#{keyword},'%')
+                    OR material_name LIKE CONCAT('%',#{keyword},'%')
+                    OR specification LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+        </where>
+        ORDER BY material_id DESC LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM material
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (material_code LIKE CONCAT('%',#{keyword},'%')
+                    OR material_name LIKE CONCAT('%',#{keyword},'%')
+                    OR specification LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM material ORDER BY material_id DESC
+    </select>
+
+    <select id="countByCategory" resultType="java.util.HashMap">
+        SELECT 
+            category as name,
+            COUNT(*) as value
+        FROM material
+        WHERE status = 1
+        GROUP BY category
+    </select>
+    
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM material WHERE status = 1
+    </select>
+
+</mapper>

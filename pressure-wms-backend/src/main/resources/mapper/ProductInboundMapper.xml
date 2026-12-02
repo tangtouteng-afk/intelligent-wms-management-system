@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.wms.mapper.ProductInboundMapper">
+
+    <resultMap id="ProductInboundResultMap"
+               type="com.wms.entity.ProductInbound">
+
+        <id column="inbound_id"
+            property="inboundId"/>
+
+        <result column="inbound_no"
+                property="inboundNo"/>
+
+        <result column="work_order_no"
+                property="workOrderNo"/>
+
+        <result column="storage_id"
+                property="storageId"/>
+
+        <result column="operator_id"
+                property="operatorId"/>
+
+        <result column="inbound_date"
+                property="inboundDate"/>
+
+        <result column="total_quantity"
+                property="totalQuantity"/>
+
+        <result column="status"
+                property="status"/>
+
+        <result column="sync_status"
+                property="syncStatus"/>
+
+        <result column="created_time"
+                property="createdTime"/>
+
+        <result column="updated_time"
+                property="updatedTime"/>
+
+    </resultMap>
+
+
+    <sql id="BaseColumnList">
+
+        inbound_id,
+        inbound_no,
+        work_order_no,
+        storage_id,
+        operator_id,
+        inbound_date,
+        total_quantity,
+        status,
+        sync_status,
+        created_time,
+        updated_time
+
+    </sql>
+
+
+    <!-- 新增成品入库单 -->
+    <insert id="insert"
+            parameterType="com.wms.entity.ProductInbound"
+            useGeneratedKeys="true"
+            keyProperty="inboundId">
+
+        INSERT INTO product_inbound
+        (
+            inbound_no,
+            work_order_no,
+            storage_id,
+            operator_id,
+            inbound_date,
+            total_quantity,
+            status,
+            sync_status
+        )
+        VALUES
+        (
+            #{inboundNo},
+            #{workOrderNo},
+            #{storageId},
+            #{operatorId},
+            #{inboundDate},
+            #{totalQuantity},
+            #{status},
+            #{syncStatus}
+        )
+
+    </insert>
+
+
+    <!-- 修改成品入库单 -->
+    <update id="updateById"
+            parameterType="com.wms.entity.ProductInbound">
+
+        UPDATE product_inbound
+
+        <set>
+
+            <if test="inboundNo != null">
+                inbound_no = #{inboundNo},
+            </if>
+
+            <if test="workOrderNo != null">
+                work_order_no = #{workOrderNo},
+            </if>
+
+            <if test="storageId != null">
+                storage_id = #{storageId},
+            </if>
+
+            <if test="operatorId != null">
+                operator_id = #{operatorId},
+            </if>
+
+            <if test="inboundDate != null">
+                inbound_date = #{inboundDate},
+            </if>
+
+            <if test="totalQuantity != null">
+                total_quantity = #{totalQuantity},
+            </if>
+
+            <if test="status != null">
+                status = #{status},
+            </if>
+
+            <if test="syncStatus != null">
+                sync_status = #{syncStatus},
+            </if>
+
+        </set>
+
+        WHERE inbound_id = #{inboundId}
+
+    </update>
+
+
+    <!-- 删除成品入库单 -->
+    <delete id="deleteById">
+
+        DELETE
+        FROM product_inbound
+        WHERE inbound_id = #{inboundId}
+
+    </delete>
+
+
+    <!-- 根据ID查询 -->
+    <select id="selectById"
+            resultMap="ProductInboundResultMap">
+
+        SELECT
+
+        <include refid="BaseColumnList"/>
+
+        FROM product_inbound
+
+        WHERE inbound_id = #{inboundId}
+
+    </select>
+
+
+    <!-- 分页查询 -->
+    <select id="selectPage"
+            resultMap="ProductInboundResultMap">
+
+        SELECT
+
+        <include refid="BaseColumnList"/>
+
+        FROM product_inbound
+
+        <where>
+
+            <if test="inboundNo != null and inboundNo != ''">
+
+                AND inbound_no
+                LIKE CONCAT('%', #{inboundNo}, '%')
+
+            </if>
+
+            <if test="workOrderNo != null and workOrderNo != ''">
+
+                AND work_order_no
+                LIKE CONCAT('%', #{workOrderNo}, '%')
+
+            </if>
+
+            <if test="status != null and status != ''">
+
+                AND status = #{status}
+
+            </if>
+
+        </where>
+
+        ORDER BY created_time DESC
+
+        LIMIT #{offset}, #{pageSize}
+
+    </select>
+
+
+    <!-- 查询总数 -->
+    <select id="count"
+            resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM product_inbound
+
+        <where>
+
+            <if test="inboundNo != null and inboundNo != ''">
+
+                AND inbound_no
+                LIKE CONCAT('%', #{inboundNo}, '%')
+
+            </if>
+
+            <if test="workOrderNo != null and workOrderNo != ''">
+
+                AND work_order_no
+                LIKE CONCAT('%', #{workOrderNo}, '%')
+
+            </if>
+
+            <if test="status != null and status != ''">
+
+                AND status = #{status}
+
+            </if>
+
+        </where>
+
+    </select>
+
+
+    <!-- 修改入库状态 -->
+    <update id="updateStatus">
+
+        UPDATE product_inbound
+
+        SET status = #{status}
+
+        WHERE inbound_id = #{inboundId}
+
+    </update>
+
+
+    <!-- 修改MES同步状态 -->
+    <update id="updateSyncStatus">
+
+        UPDATE product_inbound
+
+        SET sync_status = #{syncStatus}
+
+        WHERE inbound_id = #{inboundId}
+
+    </update>
+
+</mapper>

@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  backend-test:
+    name: Backend (JDK 17 / Maven Test)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: workflow-test-only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=3s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Maven unit tests
+        working-directory: pressure-wms-backend
+        env:
+          WMS_REPAIR_TEST_PORT: ${{ job.services.mysql.ports[3306] }}
+          WMS_REPAIR_TEST_PASSWORD: workflow-test-only
+        run: mvn -B test
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco-report
+          path: pressure-wms-backend/target/site/jacoco/
+          if-no-files-found: ignore
+
+  frontend-build:
+    name: Frontend (Vue 3 / Vite 5 Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: pressure-wms-frontend-v3/package-lock.json
+
+      - name: Install dependencies
+        working-directory: pressure-wms-frontend-v3
+        run: npm ci
+
+      - name: Audit production dependencies
+        working-directory: pressure-wms-frontend-v3
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run frontend lint
+        working-directory: pressure-wms-frontend-v3
+        run: npm run lint
+
+      - name: Run frontend unit tests
+        working-directory: pressure-wms-frontend-v3
+        run: npm test
+
+      - name: Build production bundle
+        working-directory: pressure-wms-frontend-v3
+        run: npm run build
+
+  docker-build:
+    name: Docker build and pick workflow (Chromium / MySQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: wms-pick-ci
+      FRONTEND_PORT: 19530
+      WMS_DB_PASSWORD: workflow-db-only
+      WMS_BOOTSTRAP_ENABLED: 'true'
+      WMS_BOOTSTRAP_PASSWORD: workflow-admin-only
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install browser test runtime
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+
+      - name: Start disposable WMS stack and apply migrations
+        run: docker compose up -d --build --wait --wait-timeout 240 frontend backend
+
+      - name: Load warehouse test data
+        run: docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql --default-character-set=utf8mb4 -u "$MYSQL_USER" "$MYSQL_DATABASE"' < scripts/seed-test-data.sql
+
+      - name: Run employee and storekeeper browser workflow
+        run: python scripts/test_pick_browser.py
+
+      - name: Report service status on failure
+        if: failure()
+        run: docker compose ps -a
+
+      - name: Remove disposable CI stack
+        if: always()
+        run: docker compose down -v

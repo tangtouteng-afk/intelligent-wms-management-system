@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.FinishProductMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.FinishProduct">
+        <id column="product_id" property="productId"/>
+        <result column="inbound_detail_id" property="inboundDetailId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="serial_no" property="serialNo"/>
+        <result column="thread_spec" property="threadSpec"/>
+        <result column="range_min" property="rangeMin"/>
+        <result column="range_max" property="rangeMax"/>
+        <result column="accuracy_class" property="accuracyClass"/>
+        <result column="production_batch_no" property="productionBatchNo"/>
+        <result column="production_date" property="productionDate"/>
+        <result column="qc_result" property="qcResult"/>
+        <result column="qc_date" property="qcDate"/>
+        <result column="qc_staff_id" property="qcStaffId"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        product_id, material_id, serial_no, thread_spec, range_min, range_max,
+        accuracy_class, production_batch_no, production_date, qc_result,
+        qc_date, qc_staff_id, status, inbound_detail_id, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="productId">
+        INSERT INTO finished_product (material_id, serial_no, thread_spec, range_min, range_max,
+                                      accuracy_class, production_batch_no, production_date, status)
+        VALUES (#{materialId}, #{serialNo}, #{threadSpec}, #{rangeMin}, #{rangeMax},
+                #{accuracyClass}, #{productionBatchNo}, #{productionDate}, #{status})
+    </insert>
+
+    <update id="updateById">
+        UPDATE finished_product
+        SET material_id = #{materialId},
+            serial_no = #{serialNo},
+            thread_spec = #{threadSpec},
+            range_min = #{rangeMin},
+            range_max = #{rangeMax},
+            accuracy_class = #{accuracyClass},
+            production_batch_no = #{productionBatchNo},
+            production_date = #{productionDate},
+            qc_result = #{qcResult},
+            qc_date = #{qcDate},
+            qc_staff_id = #{qcStaffId},
+            status = #{status}
+        WHERE product_id = #{productId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE finished_product
+        SET status = #{status}, updated_time = NOW()
+        WHERE product_id = #{productId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM finished_product WHERE product_id = #{productId}
+    </delete>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM finished_product WHERE product_id = #{productId} FOR UPDATE
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM finished_product
+        WHERE product_id = #{productId}
+    </select>
+
+    <select id="selectBySerialNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM finished_product
+        WHERE serial_no = #{serialNo}
+    </select>
+
+    <select id="selectByBatchNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM finished_product
+        WHERE production_batch_no = #{batchNo}
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM finished_product
+        <where>
+            <if test="serialNo != null and serialNo != ''">
+                AND serial_no LIKE CONCAT('%', #{serialNo}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="qcResult != null and qcResult != ''">
+                AND qc_result = #{qcResult}
+            </if>
+            <if test="materialId != null">AND material_id = #{materialId}</if>
+            <if test="productionBatchNo != null and productionBatchNo != ''">
+                AND production_batch_no = #{productionBatchNo}
+            </if>
+        </where>
+        ORDER BY created_time DESC, product_id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM finished_product
+        <where>
+            <if test="serialNo != null and serialNo != ''">
+                AND serial_no LIKE CONCAT('%', #{serialNo}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="qcResult != null and qcResult != ''">
+                AND qc_result = #{qcResult}
+            </if>
+            <if test="materialId != null">AND material_id = #{materialId}</if>
+            <if test="productionBatchNo != null and productionBatchNo != ''">
+                AND production_batch_no = #{productionBatchNo}
+            </if>
+        </where>
+    </select>
+
+</mapper>

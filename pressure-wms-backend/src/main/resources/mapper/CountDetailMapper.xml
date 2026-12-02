@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.CountDetailMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.CountDetail">
+        <id column="detail_id" property="detailId"/>
+        <result column="count_id" property="countId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="location_id" property="locationId"/>
+        <result column="batch_no" property="batchNo"/>
+        <result column="system_quantity" property="systemQuantity"/>
+        <result column="actual_quantity" property="actualQuantity"/>
+        <result column="diff_quantity" property="diffQuantity"/>
+        <result column="diff_reason" property="diffReason"/>
+        <result column="review_status" property="reviewStatus"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        detail_id, count_id, material_id, location_id, batch_no,
+        system_quantity, actual_quantity, diff_quantity, diff_reason,
+        review_status, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="detailId">
+        INSERT INTO count_detail (count_id, material_id, location_id, batch_no,
+                                  system_quantity, actual_quantity, diff_quantity,
+                                  diff_reason, review_status)
+        VALUES (#{countId}, #{materialId}, #{locationId}, #{batchNo},
+                #{systemQuantity}, #{actualQuantity}, #{diffQuantity},
+                #{diffReason}, #{reviewStatus})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM count_detail WHERE detail_id = #{id}
+    </delete>
+
+    <update id="updateById">
+        UPDATE count_detail
+        <set>
+            <if test="countId != null">count_id = #{countId},</if>
+            <if test="materialId != null">material_id = #{materialId},</if>
+            <if test="locationId != null">location_id = #{locationId},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="systemQuantity != null">system_quantity = #{systemQuantity},</if>
+            <if test="actualQuantity != null">actual_quantity = #{actualQuantity},</if>
+            <if test="diffQuantity != null">diff_quantity = #{diffQuantity},</if>
+            <if test="diffReason != null">diff_reason = #{diffReason},</if>
+            <if test="reviewStatus != null">review_status = #{reviewStatus},</if>
+        </set>
+        WHERE detail_id = #{detailId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM count_detail WHERE detail_id = #{id}
+    </select>
+
+    <select id="selectByCountId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM count_detail
+        WHERE count_id = #{countId}
+        ORDER BY detail_id ASC
+    </select>
+
+</mapper>

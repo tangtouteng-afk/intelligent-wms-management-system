@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="30">
+
+    <!-- 变量配置 -->
+    <Properties>
+        <!-- 日志存放路径 -->
+        <Property name="LOG_PATH">./logs</Property>
+        <!-- 日志文件名 -->
+        <Property name="LOG_FILE">pressure-wms</Property>
+        <!-- 日志输出格式 -->
+        <Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</Property>
+        <!-- 彩色日志格式（支持控制台彩色输出） -->
+        <Property name="LOG_PATTERN_COLOR">%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight{%-5level} [%t] %cyan{%logger{36}} - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <!-- ========== 控制台输出（带颜色） ========== -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${LOG_PATTERN_COLOR}" disableAnsi="false"/>
+        </Console>
+
+        <!-- ========== 文件输出 ========== -->
+        <!-- 全部日志 -->
+        <RollingFile name="RollingFile"
+                     fileName="${LOG_PATH}/${LOG_FILE}.log"
+                     filePattern="${LOG_PATH}/$${date:yyyy-MM}/${LOG_FILE}-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+            <Policies>
+                <!-- 每天生成一个新文件 -->
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <!-- 单个文件超过 100MB 触发滚动 -->
+                <SizeBasedTriggeringPolicy size="100MB"/>
+            </Policies>
+            <!-- 保留 30 个文件，超过自动删除 -->
+            <DefaultRolloverStrategy max="30"/>
+        </RollingFile>
+
+        <!-- ========== 错误级别日志（单独输出，方便排查） ========== -->
+        <RollingFile name="ErrorFile"
+                     fileName="${LOG_PATH}/${LOG_FILE}-error.log"
+                     filePattern="${LOG_PATH}/$${date:yyyy-MM}/${LOG_FILE}-error-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+            <Filters>
+                <ThresholdFilter level="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+            </Filters>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="100MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="30"/>
+        </RollingFile>
+
+        <!-- ========== 异步日志（高性能，依赖 disruptor） ========== -->
+        <Async name="AsyncConsole">
+            <AppenderRef ref="Console"/>
+        </Async>
+        <Async name="AsyncRollingFile">
+            <AppenderRef ref="RollingFile"/>
+        </Async>
+        <Async name="AsyncErrorFile">
+            <AppenderRef ref="ErrorFile"/>
+        </Async>
+    </Appenders>
+
+    <Loggers>
+        <!-- ========== 第三方框架日志级别 ========== -->
+        <!-- Spring 框架 -->
+        <Logger name="org.springframework" level="INFO"/>
+        <!-- MyBatis SQL 日志（想看SQL语句就改成 DEBUG） -->
+        <Logger name="com.wms.mapper" level="DEBUG"/>
+        <!-- ========== 项目日志 ========== -->
+        <Logger name="com.wms" level="DEBUG" additivity="false">
+            <AppenderRef ref="AsyncConsole"/>
+            <AppenderRef ref="AsyncRollingFile"/>
+            <AppenderRef ref="AsyncErrorFile"/>
+        </Logger>
+
+        <!-- ========== Root Logger ========== -->
+        <Root level="INFO">
+            <AppenderRef ref="AsyncConsole"/>
+            <AppenderRef ref="AsyncRollingFile"/>
+            <AppenderRef ref="AsyncErrorFile"/>
+        </Root>
+    </Loggers>
+
+</Configuration>

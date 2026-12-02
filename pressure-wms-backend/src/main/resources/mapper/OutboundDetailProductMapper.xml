@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.OutboundDetailProductMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.OutboundDetailProduct">
+        <id column="id" property="id"/>
+        <result column="outbound_id" property="outboundId"/>
+        <result column="outbound_detail_id" property="outboundDetailId"/>
+        <result column="product_id" property="productId"/>
+        <result column="serial_no" property="serialNo"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, outbound_id, outbound_detail_id, product_id, serial_no, created_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO outbound_detail_product (outbound_id, outbound_detail_id, product_id, serial_no)
+        VALUES (#{outboundId}, #{outboundDetailId}, #{productId}, #{serialNo})
+    </insert>
+
+    <select id="selectByOutboundDetailId" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM outbound_detail_product
+        WHERE outbound_detail_id = #{outboundDetailId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectByOutboundId" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM outbound_detail_product
+        WHERE outbound_id = #{outboundId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectByProductId" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM outbound_detail_product
+        WHERE product_id = #{productId}
+        LIMIT 1
+    </select>
+
+    <delete id="deleteByOutboundId">
+        DELETE FROM outbound_detail_product WHERE outbound_id = #{outboundId}
+    </delete>
+
+</mapper>

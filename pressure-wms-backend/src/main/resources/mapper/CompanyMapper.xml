@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.CompanyMapper">
+    <resultMap id="BaseResultMap" type="com.wms.entity.Company">
+        <id column="company_id" property="companyId"/>
+        <result column="company_code" property="companyCode"/>
+        <result column="company_name" property="companyName"/>
+        <result column="address" property="address"/>
+        <result column="contact_phone" property="contactPhone"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">company_id, company_code, company_name, address, contact_phone, created_time, updated_time</sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="companyId">
+        INSERT INTO company (company_code, company_name, address, contact_phone)
+        VALUES (#{companyCode}, #{companyName}, #{address}, #{contactPhone})
+    </insert>
+    <update id="update">
+        UPDATE company SET company_code=#{companyCode}, company_name=#{companyName}, address=#{address}, contact_phone=#{contactPhone}
+        WHERE company_id=#{companyId}
+    </update>
+    <delete id="deleteById">DELETE FROM company WHERE company_id=#{id}</delete>
+    <delete id="deleteBatch">
+        DELETE FROM company WHERE company_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+    <select id="selectById" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM company WHERE company_id=#{id}</select>
+    <select id="selectByCode" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM company WHERE company_code=#{companyCode}</select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM company
+        <where><if test="keyword != null and keyword != ''">AND (company_code LIKE CONCAT('%',#{keyword},'%') OR company_name LIKE CONCAT('%',#{keyword},'%'))</if></where>
+        ORDER BY company_id DESC LIMIT #{offset}, #{limit}
+    </select>
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM company
+        <where><if test="keyword != null and keyword != ''">AND (company_code LIKE CONCAT('%',#{keyword},'%') OR company_name LIKE CONCAT('%',#{keyword},'%'))</if></where>
+    </select>
+    <select id="selectAll" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM company ORDER BY company_id DESC</select>
+</mapper>

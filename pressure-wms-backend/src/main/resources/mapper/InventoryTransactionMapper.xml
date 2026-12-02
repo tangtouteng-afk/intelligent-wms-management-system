@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.InventoryTransactionMapper">
+
+    <!-- ==================== 结果映射 ==================== -->
+    <resultMap id="BaseResultMap" type="com.wms.entity.InventoryTransaction">
+        <id column="transaction_id" property="transactionId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="location_id" property="locationId"/>
+        <result column="batch_no" property="batchNo"/>
+        <result column="transaction_type" property="transactionType"/>
+        <result column="quantity" property="quantity"/>
+        <result column="before_quantity" property="beforeQuantity"/>
+        <result column="after_quantity" property="afterQuantity"/>
+        <result column="reference_type" property="referenceType"/>
+        <result column="reference_id" property="referenceId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="transaction_time" property="transactionTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- ==================== SQL 片段 ==================== -->
+    <sql id="Base_Column_List">
+        transaction_id, material_id, location_id, batch_no,
+        transaction_type, quantity, before_quantity, after_quantity,
+        reference_type, reference_id, operator_id,
+        transaction_time, remark
+    </sql>
+
+    <!-- ==================== 插入 ==================== -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="transactionId">
+        INSERT INTO inventory_transaction (
+            material_id, location_id, batch_no,
+            transaction_type, quantity, before_quantity, after_quantity,
+            reference_type, reference_id, operator_id,
+            transaction_time, remark
+        ) VALUES (
+            #{materialId}, #{locationId}, #{batchNo},
+            #{transactionType}, #{quantity}, #{beforeQuantity}, #{afterQuantity},
+            #{referenceType}, #{referenceId}, #{operatorId},
+            #{transactionTime}, #{remark}
+        )
+    </insert>
+
+    <!-- ==================== 查询 ==================== -->
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory_transaction
+        <where>
+            <if test="request.materialId != null">
+                AND material_id = #{request.materialId}
+            </if>
+            <if test="request.locationId != null">
+                AND location_id = #{request.locationId}
+            </if>
+            <if test="request.batchNo != null and request.batchNo != ''">
+                AND batch_no LIKE CONCAT('%', #{request.batchNo}, '%')
+            </if>
+        </where>
+        ORDER BY transaction_time DESC, transaction_id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM inventory_transaction
+        <where>
+            <if test="request.materialId != null">
+                AND material_id = #{request.materialId}
+            </if>
+            <if test="request.locationId != null">
+                AND location_id = #{request.locationId}
+            </if>
+            <if test="request.batchNo != null and request.batchNo != ''">
+                AND batch_no LIKE CONCAT('%', #{request.batchNo}, '%')
+            </if>
+        </where>
+    </select>
+
+</mapper>

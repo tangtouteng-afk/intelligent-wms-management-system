@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.RolePermissionMapper">
+    <resultMap id="BaseResultMap" type="com.wms.entity.RolePermission">
+        <id column="id" property="id"/>
+        <result column="role_id" property="roleId"/>
+        <result column="perm_id" property="permId"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">id, role_id, perm_id, created_time, updated_time</sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO role_permission (role_id, perm_id) VALUES (#{roleId}, #{permId})
+    </insert>
+    <delete id="deleteById">DELETE FROM role_permission WHERE id=#{id}</delete>
+    <delete id="deleteByRoleId">DELETE FROM role_permission WHERE role_id=#{roleId}</delete>
+    <delete id="deleteByPermId">DELETE FROM role_permission WHERE perm_id=#{permId}</delete>
+    <delete id="deleteBatch">
+        DELETE FROM role_permission WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+    <select id="selectById" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM role_permission WHERE id=#{id}</select>
+    <select id="selectByRoleId" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM role_permission WHERE role_id=#{roleId}</select>
+    <select id="selectByPermId" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM role_permission WHERE perm_id=#{permId}</select>
+    <select id="selectAll" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM role_permission</select>
+</mapper>

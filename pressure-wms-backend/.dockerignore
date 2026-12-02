@@ -1,0 +1,10 @@
+target/
+logs/
+.idea/
+*.iml
+*.log
+*.log.gz
+src/main/resources/local-secrets.properties
+local-secrets.properties
+.DS_Store
+Thumbs.db

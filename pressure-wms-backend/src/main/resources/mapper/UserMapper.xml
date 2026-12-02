@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.UserMapper">
+
+    <!-- ==================== 结果映射 ==================== -->
+    <resultMap id="BaseResultMap" type="com.wms.entity.User">
+        <id column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="real_name" property="realName"/>
+        <result column="employee_no" property="employeeNo"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="dept_name" property="deptName"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="status" property="status"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <!-- ==================== SQL 片段 ==================== -->
+    <sql id="BaseInsertColumns">
+        username, password, real_name, employee_no, dept_id,
+        phone, email, status, last_login_time
+    </sql>
+
+    <sql id="BaseSelectColumns">
+        u.user_id, u.username, u.password, u.real_name, u.employee_no, u.dept_id,
+        d.dept_name,
+        u.phone, u.email, u.status, u.last_login_time, u.created_time, u.updated_time
+    </sql>
+
+    <sql id="BaseUpdateColumns">
+        username = #{username},
+        real_name = #{realName},
+        employee_no = #{employeeNo},
+        dept_id = #{deptId},
+        phone = #{phone},
+        email = #{email},
+        status = #{status}
+    </sql>
+
+    <sql id="BaseJoin">
+        LEFT JOIN department d ON u.dept_id = d.dept_id
+    </sql>
+
+    <!-- ==================== 插入 ==================== -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO user (<include refid="BaseInsertColumns"/>)
+        VALUES (#{username}, #{password}, #{realName}, #{employeeNo}, #{deptId},
+                #{phone}, #{email}, #{status}, #{lastLoginTime})
+    </insert>
+
+    <!-- ==================== 查询 ==================== -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="BaseSelectColumns"/>
+        FROM user u
+        <include refid="BaseJoin"/>
+        WHERE u.user_id = #{id}
+    </select>
+
+    <select id="selectByIds" resultMap="BaseResultMap">
+        SELECT <include refid="BaseSelectColumns"/>
+        FROM user u
+        <include refid="BaseJoin"/>
+        WHERE u.user_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="BaseSelectColumns"/>
+        FROM user u
+        <include refid="BaseJoin"/>
+        ORDER BY u.created_time DESC
+    </select>
+
+    <select id="selectActiveByRoleCode" resultMap="BaseResultMap">
+        SELECT DISTINCT <include refid="BaseSelectColumns"/>
+        FROM user u
+        <include refid="BaseJoin"/>
+        JOIN user_role ur ON u.user_id = ur.user_id
+        JOIN role r ON ur.role_id = r.role_id
+        WHERE r.role_code = #{roleCode}
+          AND u.status = 1
+        ORDER BY u.user_id ASC
+    </select>
+
+    <select id="selectByUsername" resultMap="BaseResultMap">
+        SELECT <include refid="BaseSelectColumns"/>
+        FROM user u
+        <include refid="BaseJoin"/>
+        WHERE u.username = #{username}
+    </select>
+
+    <select id="selectByEmployeeNo" resultMap="BaseResultMap">
+        SELECT <include refid="BaseSelectColumns"/>
+        FROM user u
+        <include refid="BaseJoin"/>
+        WHERE u.employee_no = #{employeeNo}
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="BaseSelectColumns"/>
+        FROM user u
+        <include refid="BaseJoin"/>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (u.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.employee_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY u.created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM user u
+        <include refid="BaseJoin"/>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (u.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.employee_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <!-- ==================== 更新 ==================== -->
+    <update id="update">
+        UPDATE user
+        SET <include refid="BaseUpdateColumns"/>
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE user
+        SET status = #{status}, updated_time = NOW()
+        WHERE user_id = #{id}
+    </update>
+
+    <update id="updateLastLoginTime">
+        UPDATE user
+        SET last_login_time = NOW()
+        WHERE user_id = #{id}
+    </update>
+
+    <!-- 更新密码哈希（由应用层统一进行 PBKDF2 加盐哈希） -->
+    <update id="updatePasswordById">
+        UPDATE user
+        SET password = #{password}, updated_time = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- ==================== 软删除（改为禁用） ==================== -->
+    <update id="deleteById">
+        UPDATE user SET status = 0, updated_time = NOW() WHERE user_id = #{id}
+    </update>
+
+    <update id="deleteBatch">
+        UPDATE user SET status = 0, updated_time = NOW() WHERE user_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+</mapper>

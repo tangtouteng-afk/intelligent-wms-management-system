@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.PurchaseOrderMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.PurchaseOrder">
+        <id column="po_id" property="poId"/>
+        <result column="po_no" property="poNo"/>
+        <result column="supplier_id" property="supplierId"/>
+        <result column="erp_po_no" property="erpPoNo"/>
+        <result column="order_date" property="orderDate"/>
+        <result column="expected_delivery_date" property="expectedDeliveryDate"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="status" property="status"/>
+        <result column="sync_status" property="syncStatus"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        po_id, po_no, supplier_id, erp_po_no, order_date, expected_delivery_date,
+        total_amount, status, sync_status, created_by, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="poId" parameterType="com.wms.entity.PurchaseOrder">
+        INSERT INTO purchase_order (
+            po_no, supplier_id, erp_po_no, order_date, 
+            expected_delivery_date, total_amount, status, sync_status, 
+            created_by, created_time, updated_time
+        ) VALUES (
+            #{poNo}, #{supplierId}, #{erpPoNo}, #{orderDate},
+            #{expectedDeliveryDate}, #{totalAmount}, #{status}, #{syncStatus},
+            #{createdBy}, NOW(), NOW()
+        )
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM purchase_order WHERE po_id = #{id}
+    </delete>
+
+    <update id="updateById">
+        UPDATE purchase_order
+        <set>
+            <if test="poNo != null">po_no = #{poNo},</if>
+            <if test="supplierId != null">supplier_id = #{supplierId},</if>
+            <if test="erpPoNo != null">erp_po_no = #{erpPoNo},</if>
+            <if test="orderDate != null">order_date = #{orderDate},</if>
+            <if test="expectedDeliveryDate != null">expected_delivery_date = #{expectedDeliveryDate},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="syncStatus != null">sync_status = #{syncStatus},</if>
+            <if test="createdBy != null">created_by = #{createdBy},</if>
+        </set>
+        WHERE po_id = #{poId}
+    </update>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM purchase_order WHERE po_id = #{id} FOR UPDATE
+    </select>
+
+    <!-- 原有查询：返回实体，供内部业务（提交/审核/删除/收货）使用 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM purchase_order WHERE po_id = #{id}
+    </select>
+
+    <!-- 新增：前端查看详情专用，左联供应商带出名称，映射DTO -->
+    <select id="selectByIdDto" resultType="com.wms.dto.PurchaseOrderResponse">
+        SELECT
+            po.*,
+            s.supplier_name AS supplierName
+        FROM purchase_order po
+        LEFT JOIN supplier s ON po.supplier_id = s.supplier_id
+        WHERE po.po_id = #{id}
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM purchase_order
+        <where>
+            <if test="poNo != null and poNo != ''">
+                AND po_no LIKE CONCAT('%', #{poNo}, '%')
+            </if>
+            <if test="supplierId != null">
+                AND supplier_id = #{supplierId}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY po_id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*)
+        FROM purchase_order
+        <where>
+            <if test="poNo != null and poNo != ''">
+                AND po_no LIKE CONCAT('%', #{poNo}, '%')
+            </if>
+            <if test="supplierId != null">
+                AND supplier_id = #{supplierId}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM purchase_order
+        ORDER BY po_id DESC
+    </select>
+
+    <select id="countBySupplierId" resultType="int">
+        SELECT COUNT(*)
+        FROM purchase_order
+        WHERE supplier_id = #{supplierId}
+    </select>
+
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM purchase_order
+        WHERE status = #{status}
+    </select>
+
+</mapper>

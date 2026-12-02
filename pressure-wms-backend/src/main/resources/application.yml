@@ -1,0 +1,160 @@
+spring:
+  config:
+    import:
+      - optional:file:./src/main/resources/local-secrets.properties
+      - optional:file:./pressure-wms-backend/src/main/resources/local-secrets.properties
+      - optional:file:./local-secrets.properties
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/wms_ai?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&sslMode=${WMS_DB_SSL_MODE:PREFERRED}&allowPublicKeyRetrieval=true&cachePrepStmts=true&prepStmtCacheSize=250&prepStmtCacheSqlLimit=2048
+    username: ${WMS_DB_USERNAME:root}
+    password: ${WMS_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 5000
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
+    baseline-version: 3
+    validate-on-migrate: true
+  # Spring Boot 2.7 标准 Redis 配置前缀为 spring.redis（而非 Spring Boot 3 的 spring.data.redis）
+  redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: ${REDIS_DATABASE:1}
+    connect-timeout: 150ms
+    timeout: 250ms
+    lettuce:
+      shutdown-timeout: 0ms
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: 150ms
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.wms.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  port: 8080
+
+wms:
+  bootstrap:
+    enabled: ${WMS_BOOTSTRAP_ENABLED:false}
+    username: ${WMS_BOOTSTRAP_USERNAME:admin}
+    password: ${WMS_BOOTSTRAP_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
+
+# ===== 阶段2 任务1：人脸识别（算法实现可插拔，业务代码与登录链路不随实现变化）=====
+face:
+  engine:
+    # mock=联调占位(同一张图片可匹配) | http=外部算法服务 | local=ONNX Runtime Java 全内嵌
+    liveness-enabled: ${FACE_LIVENESS_ENABLED:true}
+    passive-model-path: ${FACE_PASSIVE_MODEL_PATH:models/face/2.7_80x80_MiniFASNetV2.onnx}
+    passive-threshold: ${FACE_PASSIVE_THRESHOLD:0.85}
+    passive-min-frames: ${FACE_PASSIVE_MIN_FRAMES:5}
+    passive-window-ms: ${FACE_PASSIVE_WINDOW_MS:1600}
+    challenge-seconds: ${FACE_CHALLENGE_SECONDS:30}
+    mode: ${FACE_ENGINE_MODE:local}
+    # http 模式下的算法服务地址与服务间令牌（令牌从环境变量注入，禁止写死在配置文件里）
+    url: ${FACE_ENGINE_URL:http://127.0.0.1:8000}
+    token: ${FACE_SERVICE_TOKEN:}
+    # 余弦相似度阈值（SFace 官方建议同人 cosine >= 0.363 / L2 <= 1.128，演示按效果微调）
+    similarity-threshold: ${FACE_SIMILARITY_THRESHOLD:0.45}
+    max-samples-per-user: 5
+    max-image-bytes: 8388608
+    # local 模式：ONNX 权重、输入规格；模型不入库，见 docs/stage2/MODELS.md
+    model-path: ${FACE_MODEL_PATH:models/face/sface.onnx}
+    # YuNet 检测 + 五点对齐：没有它，任意图片都可能被 SFace 判定为同一人
+    detector-model-path: ${FACE_DETECTOR_MODEL:models/face/yunet.onnx}
+    detection-threshold: ${FACE_DETECTION_THRESHOLD:0.6}
+    require-detection: ${FACE_REQUIRE_DETECTION:true}
+    input-size: 112
+    channel-order: RGB
+    crop-mode: center
+    allow-mock-fallback: ${FACE_ALLOW_MOCK_FALLBACK:true}
+
+# ===== 阶段2 任务2：私有知识库 + RAG 智能对话 =====
+# 生成端接 DeepSeek API（不本地部署大模型）；向量化与人脸一样走 Java 进程内 ONNX 小模型。
+rag:
+  embedding:
+    # local=内嵌 ONNX bge-small-zh | http=云端 OpenAI 兼容 embedding | hash=纯 Java 词哈希（离线兜底）
+    mode: ${RAG_EMBEDDING_MODE:local}
+    model-path: ${RAG_EMBEDDING_MODEL:models/rag/bge-small-zh-v1.5.onnx}
+    vocab-path: ${RAG_EMBEDDING_VOCAB:models/rag/vocab.txt}
+    max-seq-length: 128
+    hash-dimension: 512
+    url: ${RAG_EMBEDDING_URL:}
+    token: ${RAG_EMBEDDING_TOKEN:}
+    # 模型文件缺失时自动降级到词哈希，保证无模型也能演示完整链路
+    allow-hash-fallback: ${RAG_ALLOW_HASH_FALLBACK:true}
+  chat:
+    # deepseek=DeepSeek Chat API | mock=离线抽取式回答（无 Key 时自动降级）
+    mode: ${RAG_CHAT_MODE:deepseek}
+    api-key: ${DEEPSEEK_API_KEY:}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model: ${DEEPSEEK_MODEL:deepseek-chat}
+    temperature: 0.3
+    timeout-ms: 60000
+  # 文本切分与检索参数
+  chunk-size: 400
+  chunk-overlap: 60
+  top-k: 5
+  min-score: 0.08
+  max-file-bytes: 10485760
+  max-chunks-per-doc: 300
+  max-search-chunks: ${RAG_MAX_SEARCH_CHUNKS:10000}
+  search-page-size: 256
+
+# ===== 阶段2 任务3：知识图谱 + GraphRAG =====
+# 知识库文件 → 实体关系 → Neo4j；问答支持 rag(纯向量) / graph(纯图谱) / hybrid(融合)。
+graph:
+  enabled: ${GRAPH_ENABLED:true}
+  neo4j:
+    # Neo4j 的 HTTP 接口（7474），不是 Bolt 7687；零新增依赖，见 Neo4jHttpGraphStore
+    http-url: ${NEO4J_HTTP_URL:http://127.0.0.1:7474}
+    database: ${NEO4J_DATABASE:neo4j}
+    username: ${NEO4J_USERNAME:neo4j}
+    # 从环境变量或 local-secrets.properties 注入，禁止写死在仓库里
+    password: ${NEO4J_PASSWORD:}
+    timeout-ms: 8000
+  # 单文档实体上限、子图返回上限与默认展开深度
+  max-entities-per-doc: 200
+  max-edges-per-view: 1500
+  default-depth: 2
+  max-depth: 3
+  max-nodes-per-view: 300
+  max-facts: 12
+
+# ===== 阶段2 加分项：工作流 / 编排（本地 DAG ↔ Dify Workflow） =====
+# 对应任务2「探索一些工作流和编排相关的功能（在dify上，做的好可以适当加分）」。
+# auto=配了 DIFY_API_KEY 就交给 Dify，否则用 Java 进程内的本地 DAG；
+# 显式 local 可强制走本地；Dify 调用失败会自动降级到本地 DeepSeek 链路。
+workflow:
+  mode: ${WORKFLOW_MODE:auto}
+  dify:
+    base-url: ${DIFY_BASE_URL:https://api.dify.ai/v1}
+    # 从环境变量或 local-secrets.properties 注入，禁止写死在仓库里
+    api-key: ${DIFY_API_KEY:}
+    user: ${DIFY_USER:wms}
+    timeout-ms: ${DIFY_TIMEOUT_MS:60000}

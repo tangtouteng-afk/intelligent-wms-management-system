@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.InventoryWarningConfigMapper">
+
+    <!-- ==================== 结果映射 ==================== -->
+    <resultMap id="BaseResultMap" type="com.wms.entity.InventoryWarningConfig">
+        <id column="config_id" property="configId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="min_threshold" property="minThreshold"/>
+        <result column="max_threshold" property="maxThreshold"/>
+        <result column="warn_type" property="warnType"/>
+        <result column="notify_roles" property="notifyRoles"/>
+        <result column="is_enabled" property="isEnabled"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <!-- ==================== SQL 片段 ==================== -->
+    <sql id="Base_Column_List">
+        config_id, material_id, min_threshold, max_threshold,
+        warn_type, notify_roles, is_enabled, updated_time
+    </sql>
+
+    <!-- ==================== 插入 ==================== -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="configId">
+        INSERT INTO inventory_warning_config (
+            material_id, min_threshold, max_threshold,
+            warn_type, notify_roles, is_enabled
+        ) VALUES (
+            #{materialId}, #{minThreshold}, #{maxThreshold},
+            #{warnType}, #{notifyRoles}, #{isEnabled}
+        )
+    </insert>
+
+    <!-- ==================== 更新 ==================== -->
+    <update id="updateById">
+        UPDATE inventory_warning_config
+        SET material_id = #{materialId},
+            min_threshold = #{minThreshold},
+            max_threshold = #{maxThreshold},
+            warn_type = #{warnType},
+            notify_roles = #{notifyRoles},
+            is_enabled = #{isEnabled}
+        WHERE config_id = #{configId}
+    </update>
+
+    <!-- ==================== 查询 ==================== -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory_warning_config
+        WHERE config_id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory_warning_config
+        <where>
+            <if test="condition != null and condition.materialId != null">
+                AND material_id = #{condition.materialId}
+            </if>
+            <if test="condition != null and condition.isEnabled != null">
+                AND is_enabled = #{condition.isEnabled}
+            </if>
+        </where>
+        ORDER BY updated_time DESC
+    </select>
+
+    <!-- 查询所有启用的预警配置 -->
+    <select id="selectEnabled" resultType="com.wms.entity.InventoryWarningConfig">
+        SELECT * FROM inventory_warning_config
+        WHERE is_enabled = 1
+    </select>
+    
+    <!-- 按物料ID汇总库存 -->
+    <select id="sumQuantityByMaterialId" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(quantity), 0)
+        FROM inventory
+        WHERE material_id = #{materialId}
+    </select>
+
+</mapper>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.PickDocumentMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.PickDocument">
+        <id column="pick_id" property="pickId"/>
+        <result column="pick_no" property="pickNo"/>
+        <result column="application_id" property="applicationId"/>
+        <result column="storage_id" property="storageId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="pick_date" property="pickDate"/>
+        <result column="total_quantity" property="totalQuantity"/>
+        <result column="status" property="status"/>
+        <result column="sync_status" property="syncStatus"/>
+        <result column="signed_by" property="signedBy"/>
+        <result column="signed_time" property="signedTime"/>
+        <result column="remark" property="remark"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        pick_id, pick_no, application_id, storage_id, operator_id, pick_date,
+        total_quantity, status, sync_status, signed_by, signed_time, remark,
+        created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="pickId">
+        INSERT INTO pick_document (pick_no, application_id, storage_id, operator_id, pick_date,
+                                   total_quantity, status, sync_status, signed_by, signed_time, remark)
+        VALUES (#{pickNo}, #{applicationId}, #{storageId}, #{operatorId}, #{pickDate},
+                #{totalQuantity}, #{status}, #{syncStatus}, #{signedBy}, #{signedTime}, #{remark})
+    </insert>
+
+    <update id="updateById">
+        UPDATE pick_document
+        <set>
+            <if test="totalQuantity != null">total_quantity = #{totalQuantity},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="syncStatus != null and syncStatus != ''">sync_status = #{syncStatus},</if>
+            <if test="signedBy != null">signed_by = #{signedBy},</if>
+            <if test="signedTime != null">signed_time = #{signedTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE pick_id = #{pickId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_document WHERE pick_id = #{pickId}
+    </select>
+
+    <select id="selectByPickNo" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_document WHERE pick_no = #{pickNo}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_document
+        <where>
+            <if test="applicationId != null">AND application_id = #{applicationId}</if>
+            <if test="storageId != null">AND storage_id = #{storageId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="syncStatus != null and syncStatus != ''">AND sync_status = #{syncStatus}</if>
+        </where>
+        ORDER BY created_time DESC, pick_id DESC
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_document
+        <where>
+            <if test="cond != null">
+                <if test="cond.applicationId != null">AND application_id = #{cond.applicationId}</if>
+                <if test="cond.storageId != null">AND storage_id = #{cond.storageId}</if>
+                <if test="cond.status != null and cond.status != ''">AND status = #{cond.status}</if>
+                <if test="cond.syncStatus != null and cond.syncStatus != ''">AND sync_status = #{cond.syncStatus}</if>
+            </if>
+        </where>
+        ORDER BY created_time DESC, pick_id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM pick_document
+        <where>
+            <if test="cond != null">
+                <if test="cond.applicationId != null">AND application_id = #{cond.applicationId}</if>
+                <if test="cond.storageId != null">AND storage_id = #{cond.storageId}</if>
+                <if test="cond.status != null and cond.status != ''">AND status = #{cond.status}</if>
+                <if test="cond.syncStatus != null and cond.syncStatus != ''">AND sync_status = #{cond.syncStatus}</if>
+            </if>
+        </where>
+    </select>
+
+    <update id="updateStatusCas">
+        UPDATE pick_document
+        SET status = #{newStatus}, updated_time = NOW()
+        WHERE pick_id = #{pickId}
+          AND status = #{expectedStatus}
+    </update>
+
+    <select id="selectByApplicationId" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_document WHERE application_id = #{applicationId}
+        ORDER BY created_time DESC, pick_id DESC
+    </select>
+
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM pick_document WHERE status = #{status}
+        ORDER BY created_time DESC, pick_id DESC
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM pick_document WHERE pick_id = #{pickId}
+    </delete>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT * FROM pick_document WHERE pick_id = #{pickId} FOR UPDATE
+    </select>
+    <select id="findReturnFingerprint" resultType="string">
+        SELECT fingerprint FROM pick_return_request
+        WHERE pick_id = #{pickId} AND operator_id = #{operatorId} AND request_id = #{requestId}
+    </select>
+
+    <insert id="recordReturnRequest">
+        INSERT INTO pick_return_request (pick_id, operator_id, request_id, fingerprint)
+        VALUES (#{pickId}, #{operatorId}, #{requestId}, #{fingerprint})
+    </insert>
+</mapper>

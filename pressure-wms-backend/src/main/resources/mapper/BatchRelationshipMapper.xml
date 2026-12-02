@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.BatchRelationshipMapper">
+
+    <!-- ==================== 结果映射 ==================== -->
+    <resultMap id="BaseResultMap" type="com.wms.entity.BatchRelationship">
+        <id column="relation_id" property="relationId"/>
+        <result column="parent_batch_no" property="parentBatchNo"/>
+        <result column="child_batch_no" property="childBatchNo"/>
+        <result column="material_id" property="materialId"/>
+        <result column="relation_type" property="relationType"/>
+        <result column="quantity" property="quantity"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <!-- ==================== SQL 片段 ==================== -->
+    <sql id="Base_Column_List">
+        relation_id, parent_batch_no, child_batch_no,
+        material_id, relation_type, quantity, created_time
+    </sql>
+
+    <!-- ==================== 插入 ==================== -->
+
+    <!--
+        新增批次关系
+        @param relationship 批次关系
+        @return 影响行数
+    -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="relationId">
+        INSERT INTO batch_relationship (
+            parent_batch_no, child_batch_no, material_id, relation_type, quantity
+        ) VALUES (
+            #{parentBatchNo}, #{childBatchNo}, #{materialId}, #{relationType}, #{quantity}
+        )
+    </insert>
+
+    <!-- ==================== 删除 ==================== -->
+
+    <!--
+        根据ID删除批次关系
+        @param id 关系ID
+        @return 影响行数
+    -->
+    <delete id="deleteById">
+        DELETE FROM batch_relationship WHERE relation_id = #{id}
+    </delete>
+
+    <!--
+        根据父批次号删除批次关系
+        @param parentBatchNo 父批次号
+        @return 影响行数
+    -->
+    <delete id="deleteByParentBatchNo">
+        DELETE FROM batch_relationship WHERE parent_batch_no = #{parentBatchNo}
+    </delete>
+
+    <!-- ==================== 查询 ==================== -->
+
+    <!--
+        根据ID查询批次关系
+        @param id 关系ID
+        @return 批次关系
+    -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM batch_relationship
+        WHERE relation_id = #{id}
+    </select>
+
+    <!--
+        根据父批次号查询子批次列表（正向追溯）
+        @param parentBatchNo 父批次号
+        @return 批次关系列表
+    -->
+    <select id="selectByParentBatchNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM batch_relationship
+        WHERE parent_batch_no = #{parentBatchNo}
+        ORDER BY created_time DESC
+    </select>
+
+    <!--
+        根据子批次号查询父批次列表（反向追溯）
+        @param childBatchNo 子批次号
+        @return 批次关系列表
+    -->
+    <select id="selectByChildBatchNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM batch_relationship
+        WHERE child_batch_no = #{childBatchNo}
+        ORDER BY created_time DESC
+    </select>
+
+    <!--
+        分页查询批次关系
+        @param offset 偏移量
+        @param limit 每页大小
+        @param relationship 查询条件
+        @return 批次关系列表
+    -->
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM batch_relationship
+        <where>
+            <if test="relationship.parentBatchNo != null and relationship.parentBatchNo != ''">
+                AND parent_batch_no LIKE CONCAT('%', #{relationship.parentBatchNo}, '%')
+            </if>
+            <if test="relationship.childBatchNo != null and relationship.childBatchNo != ''">
+                AND child_batch_no LIKE CONCAT('%', #{relationship.childBatchNo}, '%')
+            </if>
+        </where>
+        ORDER BY created_time DESC, relation_id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!--
+        统计符合条件的批次关系总数
+        @param relationship 查询条件
+        @return 总数
+    -->
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM batch_relationship
+        <where>
+            <if test="relationship.parentBatchNo != null and relationship.parentBatchNo != ''">
+                AND parent_batch_no LIKE CONCAT('%', #{relationship.parentBatchNo}, '%')
+            </if>
+            <if test="relationship.childBatchNo != null and relationship.childBatchNo != ''">
+                AND child_batch_no LIKE CONCAT('%', #{relationship.childBatchNo}, '%')
+            </if>
+        </where>
+    </select>
+
+</mapper>

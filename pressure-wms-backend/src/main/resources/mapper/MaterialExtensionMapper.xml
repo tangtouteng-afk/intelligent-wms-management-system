@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.MaterialExtensionMapper">
+    <resultMap id="BaseResultMap" type="com.wms.entity.MaterialExtension">
+        <id column="ext_id" property="extId"/>
+        <result column="material_id" property="materialId"/>
+        <result column="attr_key" property="attrKey"/>
+        <result column="attr_value" property="attrValue"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">ext_id, material_id, attr_key, attr_value, created_time, updated_time</sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="extId">
+        INSERT INTO material_extension (material_id, attr_key, attr_value) VALUES (#{materialId}, #{attrKey}, #{attrValue})
+    </insert>
+    <update id="update">
+        UPDATE material_extension SET material_id=#{materialId}, attr_key=#{attrKey}, attr_value=#{attrValue} WHERE ext_id=#{extId}
+    </update>
+    <delete id="deleteById">DELETE FROM material_extension WHERE ext_id=#{id}</delete>
+    <delete id="deleteByMaterialId">DELETE FROM material_extension WHERE material_id=#{materialId}</delete>
+    <delete id="deleteBatch">
+        DELETE FROM material_extension WHERE ext_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+    <select id="selectById" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM material_extension WHERE ext_id=#{id}</select>
+    <select id="selectByMaterialId" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM material_extension WHERE material_id=#{materialId}</select>
+    <select id="selectByAttrKey" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM material_extension WHERE attr_key=#{attrKey}</select>
+    <select id="selectAll" resultMap="BaseResultMap">SELECT <include refid="Base_Column_List"/> FROM material_extension</select>
+</mapper>

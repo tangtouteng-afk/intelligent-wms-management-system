@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.InventoryCountMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.InventoryCount">
+        <id column="count_id" property="countId"/>
+        <result column="count_no" property="countNo"/>
+        <result column="count_type" property="countType"/>
+        <result column="storage_id" property="storageId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="counter_id" property="counterId"/>
+        <result column="count_date" property="countDate"/>
+        <result column="status" property="status"/>
+        <result column="total_items" property="totalItems"/>
+        <result column="diff_items" property="diffItems"/>
+        <result column="remark" property="remark"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        count_id, count_no, count_type, storage_id, operator_id,
+        counter_id, count_date, status, total_items, diff_items,
+        remark, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="countId">
+        INSERT INTO inventory_count (count_no, count_type, storage_id, operator_id,
+                                     counter_id, count_date, status, total_items,
+                                     diff_items, remark)
+        VALUES (#{countNo}, #{countType}, #{storageId}, #{operatorId},
+                #{counterId}, #{countDate}, #{status}, #{totalItems},
+                #{diffItems}, #{remark})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM inventory_count WHERE count_id = #{id}
+    </delete>
+
+    <update id="updateById">
+        UPDATE inventory_count
+        <set>
+            <if test="countNo != null">count_no = #{countNo},</if>
+            <if test="countType != null">count_type = #{countType},</if>
+            <if test="storageId != null">storage_id = #{storageId},</if>
+            <if test="operatorId != null">operator_id = #{operatorId},</if>
+            <if test="counterId != null">counter_id = #{counterId},</if>
+            <if test="countDate != null">count_date = #{countDate},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="totalItems != null">total_items = #{totalItems},</if>
+            <if test="diffItems != null">diff_items = #{diffItems},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE count_id = #{countId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory_count WHERE count_id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM inventory_count WHERE count_id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory_count
+        ORDER BY count_id DESC
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inventory_count
+        <where>
+            <if test="countNo != null and countNo != ''">
+                AND count_no LIKE CONCAT('%', #{countNo}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="countType != null and countType != ''">
+                AND count_type = #{countType}
+            </if>
+            <if test="storageId != null">
+                AND storage_id = #{storageId}
+            </if>
+        </where>
+        ORDER BY count_id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*)
+        FROM inventory_count
+        <where>
+            <if test="countNo != null and countNo != ''">
+                AND count_no LIKE CONCAT('%', #{countNo}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="countType != null and countType != ''">
+                AND count_type = #{countType}
+            </if>
+            <if test="storageId != null">
+                AND storage_id = #{storageId}
+            </if>
+        </where>
+    </select>
+
+    <select id="countByStorageId" resultType="int">
+        SELECT COUNT(*)
+        FROM inventory_count
+        WHERE storage_id = #{storageId}
+    </select>
+
+</mapper>

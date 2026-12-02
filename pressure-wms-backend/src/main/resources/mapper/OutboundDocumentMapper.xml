@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.wms.mapper.OutboundDocumentMapper">
+
+    <resultMap id="OutboundDocumentResultMap" type="com.wms.entity.OutboundDocument">
+        <id column="outbound_id" property="outboundId"/>
+        <result column="outbound_no" property="outboundNo"/>
+        <result column="outbound_type" property="outboundType"/>
+        <result column="pick_id" property="pickId"/>
+        <result column="sales_order_no" property="salesOrderNo"/>
+        <result column="customer_name" property="customerName"/>
+        <result column="storage_id" property="storageId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="outbound_date" property="outboundDate"/>
+        <result column="total_quantity" property="totalQuantity"/>
+        <result column="status" property="status"/>
+        <result column="sync_status" property="syncStatus"/>
+        <result column="remark" property="remark"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        outbound_id, outbound_no, outbound_type, pick_id, sales_order_no, customer_name,
+        storage_id, operator_id, outbound_date, total_quantity, status, sync_status,
+        remark, created_time, updated_time
+    </sql>
+
+    <insert id="insert" parameterType="com.wms.entity.OutboundDocument" useGeneratedKeys="true" keyProperty="outboundId">
+        INSERT INTO outbound_document (
+            outbound_no, outbound_type, pick_id, sales_order_no, customer_name,
+            storage_id, operator_id, outbound_date, total_quantity, status, sync_status, remark
+        ) VALUES (
+            #{outboundNo}, #{outboundType}, #{pickId}, #{salesOrderNo}, #{customerName},
+            #{storageId}, #{operatorId}, #{outboundDate}, #{totalQuantity}, #{status}, #{syncStatus}, #{remark}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.wms.entity.OutboundDocument">
+        UPDATE outbound_document
+        <set>
+            <if test="outboundNo != null">outbound_no = #{outboundNo},</if>
+            <if test="outboundType != null">outbound_type = #{outboundType},</if>
+            pick_id = #{pickId},
+            <if test="salesOrderNo != null">sales_order_no = #{salesOrderNo},</if>
+            <if test="customerName != null">customer_name = #{customerName},</if>
+            <if test="storageId != null">storage_id = #{storageId},</if>
+            <if test="operatorId != null">operator_id = #{operatorId},</if>
+            <if test="outboundDate != null">outbound_date = #{outboundDate},</if>
+            <if test="totalQuantity != null">total_quantity = #{totalQuantity},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="syncStatus != null">sync_status = #{syncStatus},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE outbound_id = #{outboundId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM outbound_document WHERE outbound_id = #{outboundId}
+    </delete>
+
+    <select id="selectById" resultMap="OutboundDocumentResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM outbound_document
+        WHERE outbound_id = #{outboundId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="OutboundDocumentResultMap">
+        SELECT <include refid="BaseColumns"/> FROM outbound_document
+        WHERE outbound_id = #{outboundId} FOR UPDATE
+    </select>
+
+    <select id="selectPickReceiptForUpdate" resultType="long">
+        SELECT outbound_id FROM outbound_pick_receipt WHERE pick_id = #{pickId} FOR UPDATE
+    </select>
+
+    <insert id="claimPickReceipt">
+        INSERT INTO outbound_pick_receipt(pick_id,outbound_id) VALUES(#{pickId},#{outboundId})
+    </insert>
+
+    <select id="selectPage" resultMap="OutboundDocumentResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM outbound_document
+        <where>
+            <if test="outboundNo != null and outboundNo != ''">
+                AND (outbound_no LIKE CONCAT('%', #{outboundNo}, '%')
+                     OR sales_order_no LIKE CONCAT('%', #{outboundNo}, '%')
+                     OR customer_name LIKE CONCAT('%', #{outboundNo}, '%'))
+            </if>
+            <if test="outboundType != null and outboundType != ''">
+                AND outbound_type = #{outboundType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY created_time DESC, outbound_id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM outbound_document
+        <where>
+            <if test="outboundNo != null and outboundNo != ''">
+                AND (outbound_no LIKE CONCAT('%', #{outboundNo}, '%')
+                     OR sales_order_no LIKE CONCAT('%', #{outboundNo}, '%')
+                     OR customer_name LIKE CONCAT('%', #{outboundNo}, '%'))
+            </if>
+            <if test="outboundType != null and outboundType != ''">
+                AND outbound_type = #{outboundType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <update id="updateStatus">
+        UPDATE outbound_document
+        SET status = #{status}, updated_time = NOW()
+        WHERE outbound_id = #{id}
+    </update>
+
+    <update id="updateStatusCas">
+        UPDATE outbound_document
+        SET status = #{newStatus}, updated_time = NOW()
+        WHERE outbound_id = #{id}
+          AND status = #{expectedStatus}
+    </update>
+
+    <update id="updateSyncStatus">
+        UPDATE outbound_document
+        SET sync_status = #{syncStatus}, updated_time = NOW()
+        WHERE outbound_id = #{id}
+    </update>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM outbound_document
+    </select>
+
+</mapper>

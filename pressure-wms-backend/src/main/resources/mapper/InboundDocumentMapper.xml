@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wms.mapper.InboundDocumentMapper">
+
+    <resultMap id="BaseResultMap" type="com.wms.entity.InboundDocument">
+        <id column="inbound_id" property="inboundId"/>
+        <result column="inbound_no" property="inboundNo"/>
+        <result column="inbound_type" property="inboundType"/>
+        <result column="po_id" property="poId"/>
+        <result column="storage_id" property="storageId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="inbound_date" property="inboundDate"/>
+        <result column="total_quantity" property="totalQuantity"/>
+        <result column="status" property="status"/>
+        <result column="sync_status" property="syncStatus"/>
+        <result column="remark" property="remark"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        inbound_id, inbound_no, inbound_type, po_id, storage_id, operator_id,
+        inbound_date, total_quantity, status, sync_status, remark, created_time, updated_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="inboundId">
+        INSERT INTO inbound_document (inbound_no, inbound_type, po_id, storage_id,
+                                      operator_id, inbound_date, total_quantity,
+                                      status, sync_status, remark)
+        VALUES (#{inboundNo}, #{inboundType}, #{poId}, #{storageId},
+                #{operatorId}, #{inboundDate}, #{totalQuantity},
+                #{status}, #{syncStatus}, #{remark})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM inbound_document WHERE inbound_id = #{id}
+    </delete>
+
+    <update id="updateById">
+        UPDATE inbound_document
+        <set>
+            <if test="inboundNo != null">inbound_no = #{inboundNo},</if>
+            <if test="inboundType != null">inbound_type = #{inboundType},</if>
+            <if test="poId != null">po_id = #{poId},</if>
+            <if test="storageId != null">storage_id = #{storageId},</if>
+            <if test="operatorId != null">operator_id = #{operatorId},</if>
+            <if test="inboundDate != null">inbound_date = #{inboundDate},</if>
+            <if test="totalQuantity != null">total_quantity = #{totalQuantity},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="syncStatus != null">sync_status = #{syncStatus},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE inbound_id = #{inboundId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_document WHERE inbound_id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_document WHERE inbound_id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_document
+        ORDER BY inbound_id DESC
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_document
+        <where>
+            <if test="inboundNo != null and inboundNo != ''">
+                AND inbound_no LIKE CONCAT('%', #{inboundNo}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="inboundType != null and inboundType != ''">
+                AND inbound_type = #{inboundType}
+            </if>
+            <if test="storageId != null">
+                AND storage_id = #{storageId}
+            </if>
+        </where>
+        ORDER BY inbound_id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*)
+        FROM inbound_document
+        <where>
+            <if test="inboundNo != null and inboundNo != ''">
+                AND inbound_no LIKE CONCAT('%', #{inboundNo}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="inboundType != null and inboundType != ''">
+                AND inbound_type = #{inboundType}
+            </if>
+            <if test="storageId != null">
+                AND storage_id = #{storageId}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByPoId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inbound_document
+        WHERE po_id = #{poId}
+        ORDER BY inbound_id DESC
+    </select>
+
+    <select id="countByStorageId" resultType="int">
+        SELECT COUNT(*)
+        FROM inbound_document
+        WHERE storage_id = #{storageId}
+    </select>
+
+    <select id="countByDay" resultType="java.util.HashMap">
+        WITH RECURSIVE calendar AS (
+            SELECT DATE_SUB(CURDATE(), INTERVAL (#{days} - 1) DAY) AS day
+            UNION ALL
+            SELECT DATE_ADD(day, INTERVAL 1 DAY) FROM calendar WHERE day &lt; CURDATE()
+        )
+        SELECT DATE_FORMAT(calendar.day, '%Y-%m-%d') AS date, COUNT(inbound.inbound_date) AS count
+        FROM calendar
+        LEFT JOIN inbound_document inbound ON inbound.inbound_date >= calendar.day
+            AND inbound.inbound_date &lt; DATE_ADD(calendar.day, INTERVAL 1 DAY)
+        GROUP BY calendar.day
+        ORDER BY calendar.day
+    </select>
+
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM inbound_document
+        WHERE status = #{status}
+    </select>
+
+</mapper>

@@ -1,0 +1,14 @@
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Database/Redis/backend host ports stay bound to loopback; only frontend is public.
+services:
+  mysql:
+    environment:
+      MYSQL_ROOT_PASSWORD: ${WMS_DB_ROOT_PASSWORD:?生产环境须单独设置数据库 root 密码}
+  redis:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?生产环境须设置 Redis 密码}
+  backend:
+    environment:
+      SPRINGDOC_ENABLED: "false"
+      FACE_ALLOW_MOCK_FALLBACK: "false"
+      RAG_ALLOW_HASH_FALLBACK: "false"
